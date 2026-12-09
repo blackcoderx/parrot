@@ -25,7 +25,7 @@ and go.
   corner.
 
 ### Reader
-
+![app.png](app/public/reader.png)
 - Continuous-scroll PDF reader with zoom, a page box, and reopening at the last page you read.
 - **Contents** sidebar to jump to any section, and a **Notes** tab listing every note and
   highlight by page.
