@@ -46,35 +46,49 @@ your own machine; fork it and go.
 
 ![Three linked notes open side by side, each following on from the one before](app/public/notes.png)
 
-- A **linked note** is one idea in your own words, with a title that states it. Write one with
-  **New note** on Today, Notes or a subject's page.
+A **linked note** is one idea in your own words, with a title that states it. Start one with
+**New note** on Today, Notes or a subject's page.
+
+**Writing**
+
 - **It formats as you type**: `**bold**`, headings, lists, checkboxes, tables and `$x^2$` turn into
   the real thing as you write, and show their symbols only where your cursor is. Your text stays
   plain Markdown + LaTeX.
+- Click a card to open the note as a **full page**, ready to type in, with the passage it came from,
+  its trail and its linked notes beside it. It saves by itself.
+- **Ctrl/⌘+B** and **Ctrl/⌘+I** make text bold or italic. Paste a web address onto selected words to
+  make them a link.
+
+**Trails**
+
 - Notes that follow on from each other make a **trail**. Opening any note shows its whole trail side
-  by side, in order, as cards of the same size. **Add the next note** at the end carries it on; to
-  branch off from an earlier note, use its **…** menu.
-- Click a card to read or edit it as a **full page**, with the passage it came from, its trail and
-  its linked notes beside it. It saves by itself.
-- Select some words and paste a web address to make them a link.
-- **Export as Markdown** (the **…** menu on the Notes page) downloads every linked note and quick
-  thought as plain files, in a folder per subject. They open in Obsidian with the links between notes
-  working, or in any text editor.
+  by side, in order, as cards of the same size.
+- **Add the next note** at the end carries a trail on. To branch off from an earlier note, use its
+  **…** menu; the card where a trail splits lets you switch between the ways on.
 - On the **Notes** page, fold a trail with the arrow next to it, or all of them with **Fold all**.
-- **Link as you write**: type `[[` and pick a note, or create a new one with what you typed. The link
-  shows on both notes. Point at a link to peek at the note; click it to open it. Renaming a note
-  updates the links to it, except ones you've reworded.
-- **Link a note** connects two notes you already have, even across subjects: open one, click **Link a
-  note**, find the other, and say why they belong together (optional, but it's what you'll want to
-  know weeks later). For example, "Gradient descent walks downhill on the loss" links to "A model
-  that fits noise will not generalise" because "this says when to stop trusting the fit".
-- A link and its reason show on both notes. Click it to open the other note beside the one you're
-  reading; point at it and click the pencil to change the reason or remove the link.
+
+**Links**
+
+- **Link as you write**: type `[[` (or press **Ctrl/⌘+Shift+K**) and pick a note, or create a new one
+  with what you typed. Renaming a note updates the links to it, except ones you've reworded.
+- **Peek**: point at a link to see the note without leaving the page. Click it to open the note.
+- **Link a note** connects two notes without mentioning one in the other's text, even across
+  subjects. Say why they belong together (optional, but it's what you'll want to know weeks later).
+  For example, "Gradient descent walks downhill on the loss" links to "A model that fits noise will
+  not generalise" because "this says when to stop trusting the fit".
+- Every link shows on both notes. Point at it under **Linked notes** and click the pencil to change
+  the reason or remove it; a link you typed goes when you delete it from the text.
+
+**Inbox, sources and export**
+
 - The **Inbox** collects quick thoughts (notes saved without a title), the notes you write in PDFs,
   and your web clips. Turn each into a linked note, or dismiss it; dismissing never deletes the
   original.
 - A note made from a PDF or web clip links back to the exact spot, and one from a PDF can be made
   into a flashcard.
+- **Export as Markdown** (the **…** menu on the Notes page) downloads every linked note and quick
+  thought in a zip: one plain file per note, in a folder per subject, with links written the way
+  Obsidian reads them. Notes written in PDFs and web clips aren't included.
 
 ### Search
 
@@ -144,6 +158,7 @@ your own machine; fork it and go.
 - **Base UI** headless components, styled with plain CSS Modules (no Tailwind)
 - **better-sqlite3** for everything stored locally
 - **react-pdf** (pdf.js) for rendering; **react-markdown** + **KaTeX** for notes and replies
+- **CodeMirror 6** for the linked-note editor
 - **ts-fsrs** for flashcard scheduling
 - **Vercel AI SDK** harness — multi-provider (Claude, GPT, Google Gemini, xAI, Groq, OpenRouter,
   Ollama, LM Studio, and any OpenAI-compatible endpoint), with an optional web-search tool
