@@ -4,32 +4,47 @@ import { useEffect, useRef, useState } from "react";
 import Markdown from "@/components/reader/Markdown";
 import { useShell } from "@/components/shell/ShellContext";
 import { Button } from "@/components/ui/Button";
-import { CloseIcon, ExpandIcon } from "@/components/ui/icons";
+import { ArrowIcon, CloseIcon, ExpandIcon } from "@/components/ui/icons";
 import type { Note } from "@/types";
-import { NoteAround, SourceLine } from "./NoteAround";
+import { LinkedNotes } from "./LinkedNotes";
 import { NoteMenu } from "./NoteMenu";
+import { NoteRow } from "./NoteRow";
+import { SourceLine } from "./SourceLine";
 import styles from "./Notes.module.css";
 
 /**
  * One open note as a card. Every card is the same height: long text fades out at the bottom, and
- * clicking it opens the full note to read or edit. The notes around it always stay in view.
+ * clicking it opens the full note to read or edit. Its trail is the cards on either side, so the
+ * card itself lists only where the trail splits, and its links.
  */
 export function NotePane({
   note,
+  current = false,
   isOpen,
   onOpen,
+  onOpenLinked,
   onExpand,
+  onAddNext,
+  onShowTrail,
   onClose,
   onChanged,
   onDelete,
 }: {
   note: Note;
-  /** Whether a note is open beside this one. */
+  /** The one that was asked for, among the rest of its trail. */
+  current?: boolean;
+  /** Whether a note is on screen beside this one. */
   isOpen: (id: string) => boolean;
+  /** Follow the trail to a note. */
   onOpen: (id: string) => void;
+  /** Open a linked note beside this one. */
+  onOpenLinked: (id: string) => void;
   /** Open this one as a full page. */
   onExpand: () => void;
-  onClose: () => void;
+  onAddNext?: () => void;
+  /** For a linked note, which is shown without its trail: go to it. */
+  onShowTrail?: () => void;
+  onClose?: () => void;
   /** Something about this note or its links changed. */
   onChanged: () => void;
   onDelete: () => void;
@@ -50,7 +65,7 @@ export function NotePane({
   }, [note.body]);
 
   return (
-    <article className={styles.pane} aria-label={title}>
+    <article className={styles.pane} data-current={current || undefined} aria-label={title}>
       <div className={styles.paneHead}>
         <span className={styles.paneSubject}>
           {subjects.find((s) => s.id === note.subject_id)?.name ?? "Unsorted"}
@@ -65,17 +80,19 @@ export function NotePane({
         >
           <ExpandIcon size={15} />
         </Button>
-        <NoteMenu note={note} onChanged={onChanged} onDelete={onDelete} />
-        <Button
-          variant="ghost"
-          size="sm"
-          icon
-          onClick={onClose}
-          aria-label="Close note"
-          title="Close note"
-        >
-          <CloseIcon />
-        </Button>
+        <NoteMenu note={note} onAddNext={onAddNext} onChanged={onChanged} onDelete={onDelete} />
+        {onClose && (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon
+            onClick={onClose}
+            aria-label="Close note"
+            title="Close note"
+          >
+            <CloseIcon />
+          </Button>
+        )}
       </div>
 
       {/* A shortcut for the mouse; the button above does the same for everyone. */}
@@ -106,7 +123,30 @@ export function NotePane({
         {note.source && <SourceLine source={note.source} />}
       </div>
 
-      <NoteAround note={note} isOpen={isOpen} onOpen={onOpen} onChanged={onChanged} />
+      <div className={styles.around}>
+        {onShowTrail && (
+          <Button variant="ghost" size="sm" className={styles.groupAdd} onClick={onShowTrail}>
+            <ArrowIcon size={14} />
+            Show its trail
+          </Button>
+        )}
+        {!onShowTrail && note.children.length > 1 && (
+          <section className={styles.group}>
+            <h3>The trail splits here</h3>
+            <ul>
+              {note.children.map((c) => (
+                <NoteRow
+                  key={c.id}
+                  title={c.title}
+                  current={isOpen(c.id)}
+                  onOpen={() => onOpen(c.id)}
+                />
+              ))}
+            </ul>
+          </section>
+        )}
+        <LinkedNotes note={note} isOpen={isOpen} onOpen={onOpenLinked} onChanged={onChanged} />
+      </div>
     </article>
   );
 }

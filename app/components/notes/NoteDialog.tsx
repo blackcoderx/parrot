@@ -88,7 +88,7 @@ export default function NoteDialog({
           note && !note.inbox
             ? "Edit note"
             : parent
-              ? "Continue the trail"
+              ? "Add the next note"
               : from || note
                 ? "Turn into a note"
                 : "New note"
@@ -110,7 +110,7 @@ export default function NoteDialog({
         initialFocus={titleRef}
       >
         <div className={styles.form} onKeyDown={onKeyDown}>
-          {parent && <p className={styles.context}>Continues from “{parent.title}”</p>}
+          {parent && <p className={styles.context}>After “{parent.title}”</p>}
           {from?.source && <p className={styles.context}>From {from.source.label}</p>}
           {from?.quote && <blockquote className={styles.quote}>{from.quote}</blockquote>}
           <textarea

@@ -5,31 +5,44 @@ import dynamic from "next/dynamic";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { useShell } from "@/components/shell/ShellContext";
 import { Button } from "@/components/ui/Button";
-import type { Note } from "@/types";
+import { PlusIcon } from "@/components/ui/icons";
+import type { Note, NoteSummary } from "@/types";
 import { edit, flush, hasUnsaved, latestNote, useSaveStatus } from "./autosave";
 import type { MarkdownFieldHandle } from "./editor/MarkdownField";
-import { NoteAround, SourceLine } from "./NoteAround";
+import { LinkedNotes } from "./LinkedNotes";
 import { NoteMenu } from "./NoteMenu";
+import { NoteRow } from "./NoteRow";
+import { SourceLine } from "./SourceLine";
 import { SubjectPicker } from "./SubjectPicker";
+import { wholeTrail } from "./trails";
 import styles from "./Notes.module.css";
 
 const MarkdownField = dynamic(() => import("./editor/MarkdownField"), { ssr: false });
 
 /**
  * A note as a full page, to read and to write: what you type is formatted as you go and saves by
- * itself. What it was made from and the notes around it stay beside it. Give it `key={id}`.
+ * itself. Beside it: what it was made from, its whole trail, and its links. Give it `key={id}`.
  */
 export function FullNote({
   id,
+  notes,
   onOpen,
+  onAddNext,
   onBack,
+  onChanged,
   onDelete,
 }: {
   id: string;
-  /** Follow a link to another note. */
+  /** Every note, to find its trail in. */
+  notes: NoteSummary[];
+  /** Go to another note, as a full page too. */
   onOpen: (id: string) => void;
+  /** Write a note that follows this one. */
+  onAddNext: (note: Note) => void;
   /** Back to the cards. */
   onBack: () => void;
+  /** Its links or trail changed. */
+  onChanged: () => void;
   onDelete: () => void;
 }) {
   const { subjects } = useShell();
@@ -58,7 +71,10 @@ export function FullNote({
   // `reloads` asks for it again, after its links change or the window is returned to (it may have
   // been edited in another one).
   const [reloads, setReloads] = useState(0);
-  const reload = () => setReloads((n) => n + 1);
+  function changed() {
+    setReloads((n) => n + 1);
+    onChanged();
+  }
   useEffect(() => {
     void latestNote(id).then((fresh) => receive(fresh));
   }, [id, reloads]);
@@ -89,6 +105,8 @@ export function FullNote({
   // Once it has a title it's a note, and can't go back to being a quick thought.
   const untitled = title.trim() === "";
   const needsTitle = untitled && !note.inbox;
+
+  const trail = wholeTrail(notes, id);
 
   function onTitle(value: string) {
     setTitle(value);
@@ -127,7 +145,7 @@ export function FullNote({
                 }}
               />
               <span className={styles.spacer} />
-              <NoteMenu note={note} onChanged={reload} onDelete={onDelete} />
+              <NoteMenu note={note} onChanged={changed} onDelete={onDelete} />
             </div>
             <textarea
               className={`${styles.titleInput} ${styles.sheetTitle}`}
@@ -164,7 +182,37 @@ export function FullNote({
                 <SourceLine source={note.source} />
               </section>
             )}
-            <NoteAround note={note} onOpen={onOpen} onChanged={reload} />
+            {/* A quick thought has to become a note before others can follow it. */}
+            {!note.inbox && (
+              <section className={styles.group}>
+                <h3>Trail</h3>
+                {trail.length > 1 ? (
+                  <ul className={styles.trail}>
+                    {trail.map((r) => (
+                      <NoteRow
+                        key={r.note.id}
+                        title={r.note.id === id ? title || r.note.title : r.note.title}
+                        depth={r.depth}
+                        current={r.note.id === id}
+                        onOpen={() => r.note.id !== id && onOpen(r.note.id)}
+                      />
+                    ))}
+                  </ul>
+                ) : (
+                  <p className={styles.hint}>Notes that follow on from each other, in order.</p>
+                )}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={styles.groupAdd}
+                  onClick={() => onAddNext(note)}
+                >
+                  <PlusIcon size={14} />
+                  Add the next note
+                </Button>
+              </section>
+            )}
+            <LinkedNotes note={note} explain onOpen={onOpen} onChanged={changed} />
           </aside>
         </div>
       </div>

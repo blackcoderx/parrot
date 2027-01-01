@@ -44,16 +44,19 @@ your own machine; fork it and go.
 
 ### Linked notes (Zettelkasten)
 
-![Three linked notes open side by side, each continuing the one before](app/public/notes.png)
+![Three linked notes open side by side, each following on from the one before](app/public/notes.png)
 
 - A **linked note** is one idea in your own words, with a title that states it. Write one with
   **New note** on Today, Notes or a subject's page.
 - **It formats as you type**: `**bold**`, headings, lists, checkboxes, tables and `$x^2$` turn into
   the real thing as you write, and show their symbols only where your cursor is. Your text stays
   plain Markdown + LaTeX.
-- Open notes sit side by side as cards of the same size. Click one to read or edit it as a **full
-  page**, with the passage it came from beside it. It saves by itself.
-- **Continue** writes a new note that follows on from the open one, building a trail of thought.
+- Notes that follow on from each other make a **trail**. Opening any note shows its whole trail side
+  by side, in order, as cards of the same size. **Add the next note** at the end carries it on; to
+  branch off from an earlier note, use its **…** menu.
+- Click a card to read or edit it as a **full page**, with the passage it came from, its trail and
+  its linked notes beside it. It saves by itself.
+- On the **Notes** page, fold a trail with the arrow next to it, or all of them with **Fold all**.
 - **Link a note** connects two notes you already have, even across subjects: open one, click **Link a
   note**, find the other, and say why they belong together (optional, but it's what you'll want to
   know weeks later). For example, "Gradient descent walks downhill on the loss" links to "A model

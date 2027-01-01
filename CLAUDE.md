@@ -143,9 +143,11 @@ changed, so an older Parrot still opens the library; keep it that way. A parent 
 note is created (or cleared by `detach`), so trails can't loop; `deleteNote` moves children up.
 The Inbox (`/inbox`) is quick thoughts plus every PDF note and clip not in `inbox_dismissed` (the
 `WAITING` SQL in `db.ts`, shared with the sidebar count); dismissing never touches the original.
-`/notes?open=a,b,c` shows notes side by side (`NotesPage`, `NotePane`) as cards of one fixed height:
-following a link pushes history, and container queries fold panes that don't fit into spines.
-`&full=b` shows one as a full page to read and edit (`FullNote`). Start one from anywhere with
+`/notes?open=a` lays out the whole trail `a` is in (`NotesPage`, `NotePane`) as cards of one fixed
+height, in order, in a row that scrolls sideways; where a trail splits, `pathThrough` picks one way
+and the card offers the others. `&beside=b` puts a linked note next to `a`, and `&full=b` shows one
+as a full page to read and edit (`FullNote`), with its trail (`wholeTrail`) and links beside it. Every
+step pushes history. `NoteList` is the foldable outline; what's folded is in localStorage (`folded.ts`). Start one from anywhere with
 `useShell().writeNote(...)`, which opens `NoteDialog`. Today shows a subject's trails
 (`components/notes/trails.ts`), or its files while it has no notes. Only a note with a PDF source can
 make a flashcard, because `flashcards.document_id` is required.

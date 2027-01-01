@@ -1,28 +1,41 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { getJson } from "@/components/api";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { useShell } from "@/components/shell/ShellContext";
 import { Button } from "@/components/ui/Button";
-import { PlusIcon } from "@/components/ui/icons";
+import { ArrowIcon, LinkIcon, PlusIcon } from "@/components/ui/icons";
 import type { Note, NoteSummary } from "@/types";
 import { flushAll, forget } from "./autosave";
 import { FullNote } from "./FullNote";
 import { NoteList } from "./NoteList";
 import { NotePane } from "./NotePane";
-import { openIds } from "./open";
+import { pathThrough } from "./trails";
 import styles from "./Notes.module.css";
 
-const notesHref = (ids: string[], full?: string) =>
-  ids.length ? `/notes?open=${ids.join(",")}${full ? `&full=${full}` : ""}` : "/notes";
+interface Shown {
+  /** The note asked for; its whole trail is shown around it. */
+  open: string;
+  /** A note linked to it, shown next to it. */
+  beside?: string | null;
+  /** One of them as a full page. */
+  full?: string | null;
+}
+
+function notesHref(shown: Shown | null): string {
+  if (!shown) return "/notes";
+  const { open, beside, full } = shown;
+  return `/notes?open=${open}${beside ? `&beside=${beside}` : ""}${full ? `&full=${full}` : ""}`;
+}
 
 /**
- * Linked notes. The list is every note as an outline of trails. Opening one shows it on its own;
- * following a link opens the next beside it, so the way you came stays in view (`?open=a,b,c`,
- * so Back steps through it). Notes that no longer fit fold into spines on the left. `&full=b`
- * shows one of them as a full page, to read and edit.
+ * Linked notes. The list is every note as an outline of trails. Opening one (`?open=a`) lays its
+ * whole trail out as cards, side by side and in order; where the trail splits, one way is shown
+ * and the card offers the others. A linked note opens next to the card it was opened from
+ * (`&beside=b`), and `&full=a` shows one as a full page, to read and edit. It's all in the
+ * address, so Back steps through it.
  */
 export function NotesPage({
   initialNotes,
@@ -33,8 +46,9 @@ export function NotesPage({
 }) {
   const { subjects, reload, writeNote } = useShell();
   const params = useSearchParams();
-  const open = openIds(params.get("open"));
-  const full = open.find((id) => id === params.get("full"));
+  const open = params.get("open");
+  const beside = params.get("beside");
+  const full = params.get("full");
 
   const [notes, setNotes] = useState(initialNotes);
   // Opened notes by id; null for one that isn't there (an old link).
@@ -47,10 +61,13 @@ export function NotesPage({
     setLoaded((prev) => ({ ...prev, ...byId(initialOpen) }));
   }
 
+  const path = open ? pathThrough(notes, open) : [];
+  const ids = beside && !path.includes(beside) ? [...path, beside] : path;
+
   const merge = (found: Record<string, Note | null>) =>
     setLoaded((prev) => ({ ...prev, ...found }));
 
-  const missing = open.filter((id) => loaded[id] === undefined).join(",");
+  const missing = ids.filter((id) => loaded[id] === undefined).join(",");
   useEffect(() => {
     if (missing) fetchNotes(missing.split(",")).then(merge);
   }, [missing]);
@@ -58,7 +75,7 @@ export function NotesPage({
   /** After a change: notes name each other, so fetch everything on screen again. */
   async function refresh() {
     await flushAll();
-    fetchNotes(open).then(merge);
+    fetchNotes(ids).then(merge);
     getJson<NoteSummary[]>("/api/notes")
       .then(setNotes)
       .catch(() => {});
@@ -71,65 +88,91 @@ export function NotesPage({
     if (full) return () => void onLeaveFull();
   }, [full]);
 
-  const go = (ids: string[], fullId?: string) =>
-    window.history.pushState(null, "", notesHref(ids, fullId));
+  const go = (shown: Shown | null) => window.history.pushState(null, "", notesHref(shown));
 
-  /** Open a note from the pane at `from`; one that's already open is gone back to. */
-  function openFrom(from: number, id: string, asFull = false) {
-    const at = open.indexOf(id);
-    const ids = at >= 0 ? open.slice(0, at + 1) : [...open.slice(0, from + 1), id];
-    go(ids, asFull ? id : undefined);
-  }
+  /** Write a note that follows `parent`, then show it: in its trail, or as a full page. */
+  const addNext = (parent: Note, asFull = false) =>
+    writeNote({
+      parent,
+      onSaved: (next) => {
+        void refresh();
+        go({ open: next.id, full: asFull ? next.id : null });
+      },
+    });
 
-  async function remove(id: string) {
-    const res = await fetch(`/api/notes/${id}`, { method: "DELETE" }).catch(() => null);
+  async function remove(note: Note) {
+    const res = await fetch(`/api/notes/${note.id}`, { method: "DELETE" }).catch(() => null);
     if (!res?.ok) return;
-    forget(id);
-    const left = open.filter((o) => o !== id);
-    // Replaced, not pushed, so Back doesn't return to a note that's gone.
-    window.history.replaceState(null, "", notesHref(left));
-    fetchNotes(left).then(merge);
-    setNotes(await getJson<NoteSummary[]>("/api/notes").catch(() => notes));
-    reload();
+    forget(note.id);
+    // The rest of its trail stays open. Replaced, not pushed, so Back doesn't lead to a note
+    // that's gone.
+    const left = open === note.id ? (note.parent ?? note.children[0])?.id : open;
+    const shown = left ? { open: left, beside: beside === note.id ? null : beside } : null;
+    window.history.replaceState(null, "", notesHref(shown));
+    await refresh();
   }
 
-  // After following a link low down a long note, show the top of the one it opened.
+  // Bring the note that was asked for, or the one opened beside it, into view.
   const trayRef = useRef<HTMLDivElement>(null);
-  const shown = open.flatMap((id) => loaded[id] ?? []);
-  const last = shown.at(-1)?.id;
-  const first = useRef(true);
+  const target = beside ?? open;
+  const ready = !!target && !!loaded[target];
   useEffect(() => {
-    if (!first.current) trayRef.current?.scrollIntoView({ block: "nearest" });
-    first.current = false;
-  }, [last]);
+    if (!ready || full) return;
+    trayRef.current
+      ?.querySelector(`[data-note="${CSS.escape(target)}"]`)
+      ?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [target, ready, full]);
+
+  if (open && full) {
+    return (
+      <FullNote
+        key={full}
+        id={full}
+        notes={notes}
+        onOpen={(id) => go({ open: id, full: id })}
+        onAddNext={(note) => addNext(note, true)}
+        onBack={() => go({ open, beside })}
+        onChanged={refresh}
+        onDelete={() => {
+          const note = loaded[full];
+          if (note) void remove(note);
+          else void getJson<Note>(`/api/notes/${full}`).then(remove, () => {});
+        }}
+      />
+    );
+  }
 
   const newNote = (
-    <Button variant="solid" onClick={() => writeNote({ onSaved: (n) => !n.inbox && go([n.id]) })}>
+    <Button
+      variant="solid"
+      onClick={() => writeNote({ onSaved: (n) => !n.inbox && go({ open: n.id }) })}
+    >
       <PlusIcon />
       New note
     </Button>
   );
 
-  if (full) {
-    return (
-      <FullNote
-        key={full}
-        id={full}
-        onOpen={(id) => openFrom(open.indexOf(full), id, true)}
-        onBack={() => go(open)}
-        onDelete={() => remove(full)}
-      />
-    );
-  }
+  if (open) {
+    const trail = path.flatMap((id) => loaded[id] ?? []);
+    const linked = beside && !path.includes(beside) ? loaded[beside] : null;
+    const last = trail.at(-1);
+    const isOpen = (id: string) => ids.includes(id);
+    const shared = (note: Note) => ({
+      note,
+      isOpen,
+      onOpen: (id: string) => go({ open: id }),
+      onExpand: () => go({ open, beside, full: note.id }),
+      onChanged: refresh,
+      onDelete: () => remove(note),
+    });
 
-  if (open.length > 0) {
     return (
       <>
         <PageHeader title="Notes">
-          <Button onClick={() => go([])}>All notes</Button>
+          <Button onClick={() => go(null)}>All notes</Button>
           {newNote}
         </PageHeader>
-        {shown.length === 0 ? (
+        {trail.length === 0 ? (
           !missing && (
             <div className={styles.page}>
               <p className={styles.empty}>That note isn&apos;t here any more.</p>
@@ -137,26 +180,40 @@ export function NotesPage({
           )
         ) : (
           <div className={styles.tray} ref={trayRef}>
-            {shown.map((note) => (
-              <div key={note.id} className={styles.slot}>
-                <button
-                  className={styles.spine}
-                  onClick={() => go(open.slice(0, open.indexOf(note.id) + 1))}
-                  aria-label={`Back to ${note.title || "quick thought"}`}
-                >
-                  <span>{note.title || "Quick thought"}</span>
-                </button>
-                <NotePane
-                  note={note}
-                  isOpen={(id) => open.includes(id)}
-                  onOpen={(id) => openFrom(open.indexOf(note.id), id)}
-                  onExpand={() => go(open, note.id)}
-                  onClose={() => go(open.filter((id) => id !== note.id))}
-                  onChanged={refresh}
-                  onDelete={() => remove(note.id)}
-                />
-              </div>
+            {trail.map((note, i) => (
+              <Fragment key={note.id}>
+                {i > 0 && <Joint icon={<ArrowIcon size={16} />} />}
+                <div className={styles.slot} data-note={note.id}>
+                  <NotePane
+                    {...shared(note)}
+                    current={note.id === open && trail.length > 1}
+                    onOpenLinked={(id) => go(isOpen(id) ? { open: id } : { open: note.id, beside: id })}
+                    onAddNext={note.inbox ? undefined : () => addNext(note)}
+                  />
+                </div>
+                {linked && note.id === open && (
+                  <>
+                    <Joint icon={<LinkIcon size={16} />} />
+                    <div className={styles.slot} data-note={linked.id}>
+                      <NotePane
+                        {...shared(linked)}
+                        onOpenLinked={(id) =>
+                          go(isOpen(id) ? { open: id } : { open: linked.id, beside: id })
+                        }
+                        onShowTrail={() => go({ open: linked.id })}
+                        onClose={() => go({ open })}
+                      />
+                    </div>
+                  </>
+                )}
+              </Fragment>
             ))}
+            {last && !last.inbox && (
+              <button className={styles.addNext} onClick={() => addNext(last)}>
+                <PlusIcon size={18} />
+                Add the next note
+              </button>
+            )}
           </div>
         )}
       </>
@@ -181,6 +238,15 @@ export function NotesPage({
         )}
       </div>
     </>
+  );
+}
+
+/** What joins two cards: an arrow along the trail, or a link. */
+function Joint({ icon }: { icon: React.ReactNode }) {
+  return (
+    <span className={styles.joint} aria-hidden>
+      {icon}
+    </span>
   );
 }
 

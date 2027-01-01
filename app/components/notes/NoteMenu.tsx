@@ -10,13 +10,16 @@ import type { Note } from "@/types";
 import { CardDialog } from "./CardDialog";
 import styles from "./Notes.module.css";
 
-/** A note's "…" menu: make a flashcard, start its own trail, delete. */
+/** A note's "…" menu: add to its trail, make a flashcard, start its own trail, delete. */
 export function NoteMenu({
   note,
+  onAddNext,
   onChanged,
   onDelete,
 }: {
   note: Note;
+  /** Write a note that follows this one; left out where there's a button for it. */
+  onAddNext?: () => void;
   onChanged: () => void;
   onDelete: () => void;
 }) {
@@ -45,6 +48,7 @@ export function NoteMenu({
           <DotsIcon />
         </Menu.Trigger>
         <Menu.Popup>
+          {onAddNext && <Menu.Item onClick={onAddNext}>Add a note after this</Menu.Item>}
           {/* Every flashcard belongs to a PDF, so only a note from one can make them. */}
           {note.source?.document_id && (
             <Menu.Item onClick={() => setMaking(true)}>Make a flashcard</Menu.Item>

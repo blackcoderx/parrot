@@ -64,6 +64,12 @@
   width: min(280px, 100%);
 }
 
+.listBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .list {
   list-style: none;
   display: flex;
@@ -71,14 +77,10 @@
   margin: 0 -8px;
 }
 
+/* Titles start after the space for a fold button, whether or not there is one. */
 .row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 36px;
-  padding: 6px 8px 6px calc(8px + var(--depth) * 20px);
+  position: relative;
   border-radius: 6px;
-  font-size: 14px;
   transition: background 0.12s ease;
 }
 
@@ -86,7 +88,47 @@
   background: var(--surface);
 }
 
-.row:focus-visible {
+.rowMain {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 36px;
+  padding: 6px 8px 6px calc(30px + var(--depth) * 20px);
+  border-radius: inherit;
+  font-size: 14px;
+}
+
+.fold {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: calc(4px + var(--depth) * 20px);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  translate: 0 -50%;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.fold:hover {
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+  color: var(--foreground);
+}
+
+.fold svg {
+  transition: rotate 0.15s ease;
+}
+
+.fold[aria-expanded="false"] svg {
+  rotate: -90deg;
+}
+
+.rowMain:focus-visible,
+.fold:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
@@ -98,7 +140,7 @@
   font-weight: 550;
 }
 
-.row[data-depth] {
+.row[data-depth] .rowMain {
   min-height: 30px;
   padding-block: 4px;
 }
@@ -118,68 +160,70 @@
   color: var(--muted);
 }
 
-/* ---- Open notes, side by side. Up to three fit; earlier ones fold into spines, and in a
-   narrow space only the last is shown, with the one before it as a spine. ---- */
+/* ---- An open note among its trail: cards in a row, in order, that scrolls sideways when they
+   don't all fit. On a phone that's one at a time, with the edge of the next showing. ---- */
 
 .tray {
-  container-type: inline-size;
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
   margin-top: 14px;
-  padding: 0 var(--gutter) var(--gutter) var(--page-pad);
+  padding: 2px var(--gutter) 14px 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
 }
 
 /* Starts under the page title, like any page, but runs on to the window's edge: the usual width
    cap is for one column, and here every note is one. */
 .tray.tray {
+  --start: calc(max(0px, (100% - 1080px) / 2) + var(--page-pad));
   width: auto;
   max-width: none;
-  margin-left: max(0px, (100% - 1080px) / 2);
+  margin-left: var(--start);
   margin-right: 0;
 }
 
 .slot {
+  flex: 1 0 min(300px, 88%);
   min-width: 0;
+  max-width: 560px;
   display: flex;
 }
 
-.slot:nth-last-child(-n + 3) {
-  flex: 1 1 0;
-  max-width: 720px;
+/* What joins two cards: an arrow along the trail, or a link. */
+.joint {
+  flex: none;
+  color: var(--muted);
 }
 
-.slot:nth-last-child(-n + 3) > .spine,
-.slot:nth-last-child(n + 4) > .pane {
-  display: none;
-}
-
-.spine {
+.addNext {
+  flex: none;
   display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  width: 36px;
-  padding: 14px 0;
+  gap: 6px;
+  width: 104px;
+  align-self: stretch;
+  margin-left: 4px;
+  padding: 0 10px;
   border: none;
-  border-radius: 8px;
-  background: var(--surface);
+  border-radius: 10px;
+  background: transparent;
   color: var(--muted);
   font-size: 13px;
+  line-height: 1.35;
   font-weight: 500;
-  transition: color 0.12s ease;
+  transition: background 0.12s ease;
 }
 
-.spine:hover {
-  color: var(--accent);
+.addNext:hover {
+  background: var(--surface);
+  color: var(--foreground);
 }
 
-.spine span {
-  max-height: 60vh;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  writing-mode: vertical-rl;
-}
-
-.spine:focus-visible,
+.addNext:focus-visible,
 .linkMain:focus-visible,
 .choice:focus-visible {
   outline: 2px solid var(--accent);
@@ -199,16 +243,9 @@
   background: var(--surface);
 }
 
-@container (max-width: 959px) {
-  .slot:nth-last-child(3) {
-    flex: none;
-  }
-  .slot:nth-last-child(3) > .spine {
-    display: flex;
-  }
-  .slot:nth-last-child(3) > .pane {
-    display: none;
-  }
+/* The note that was asked for, among the others. */
+.pane[data-current] {
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
 }
 
 .paneHead {
@@ -310,20 +347,10 @@ a.source:hover,
   text-decoration: underline;
 }
 
-/* The notes around it. On a card they take up to half of it, then scroll. */
+/* A card's links. They take up to half of it, then scroll. */
 .around {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.pane > .around {
   flex-shrink: 0;
   max-height: 50%;
-}
-
-.aroundLists {
-  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -331,11 +358,8 @@ a.source:hover,
   scrollbar-width: thin;
 }
 
-.aroundLists:empty {
-  display: none;
-}
-
-.around h3,
+/* A titled list of notes, with a button to add to it. */
+.group h3,
 .sideSource h3 {
   padding: 0 10px 2px;
   font-size: 12px;
@@ -343,8 +367,25 @@ a.source:hover,
   color: var(--muted);
 }
 
-.around ul {
+.group ul {
   list-style: none;
+}
+
+.hint {
+  padding: 2px 10px 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.groupAdd {
+  align-self: flex-start;
+}
+
+.trail {
+  max-height: 50vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 .link {
@@ -423,29 +464,6 @@ a.source:hover,
   }
   .link:has(.linkEdit) .linkMain > svg {
     visibility: hidden;
-  }
-}
-
-.aroundActions {
-  flex-shrink: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-}
-
-/* One note at a time (last, so it overrides the sizes above). */
-@container (max-width: 619px) {
-  .slot:nth-last-child(n + 3) {
-    display: none;
-  }
-  .slot:nth-last-child(2) > .pane {
-    display: none;
-  }
-  .slot:nth-last-child(2) {
-    flex: none;
-  }
-  .slot:nth-last-child(2) > .spine {
-    display: flex;
   }
 }
 
