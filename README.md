@@ -1,11 +1,11 @@
 # Parrot
 
-![app.png](app/public/parrot.png)
+![Parrot's Today page: a drawer of subject cards beside the sidebar](app/public/parrot.png)
 
 A local-first study reader for PDFs: textbooks, lecture notes and research papers. Sort your files
 into subjects, read and highlight them, take notes and link the ideas in them, ask an AI about any
-passage or figure, and turn what you read into spaced-repetition flashcards. Everything runs on your own machine; fork it
-and go.
+passage or figure, and turn what you read into spaced-repetition flashcards. Everything runs on
+your own machine; fork it and go.
 
 ## Features
 
@@ -14,8 +14,8 @@ and go.
 - **Today**: a drawer of index cards, one for each school subject. The subject that needs you most
   is at the front, with its trails of notes (or its files, until it has notes) and one button to
   review what's due or keep reading. Click another tab to pull that card forward.
-- **Sidebar**: search, inbox, notes, flashcards, files, web clips and your subjects. Collapse it to an icon;
-  hover the icon to peek at it, click to keep it open.
+- **Sidebar**: search, inbox, notes, flashcards, files, web clips and your subjects. Collapse it to
+  an icon; hover the icon to peek at it, click to keep it open.
 - **Subjects**: each has its own page with tabs for its flashcards, its linked notes, its notes &
   highlights across every file, its web clips and its files.
 - **Files**: every PDF, with search. Rename a file, move it to another subject, or remove it.
@@ -25,7 +25,9 @@ and go.
   **Theme**, and **Settings**.
 
 ### Reader
-![app.png](app/public/reader.png)
+
+![The PDF reader with Ask Parrot and the focus timer open](app/public/reader.png)
+
 - Continuous-scroll PDF reader with zoom, a page box, and reopening at the last page you read.
 - **Contents** sidebar to jump to any section, and a **Notes** tab listing every note and
   highlight by page.
@@ -41,6 +43,8 @@ and go.
 - The note window opens large and centred; drag it by its header and resize it from the corner.
 
 ### Linked notes (Zettelkasten)
+
+![Three linked notes open side by side, each continuing the one before](app/public/notes.png)
 
 - A **linked note** is one idea in your own words, with a title that states it. Write one with
   **New note** on Today, Notes or a subject's page. Markdown and LaTeX work.
@@ -105,6 +109,7 @@ and go.
 | Key | Action |
 | --- | --- |
 | Ctrl/⌘+K | Search notes, highlights and web clips (anywhere) |
+| Ctrl/⌘+Enter | Save the linked note you're writing |
 | Ctrl/⌘+F | Find in the document (reader) |
 | Ctrl/⌘+B | Contents sidebar (reader) |
 | N | New note on this page (reader) |

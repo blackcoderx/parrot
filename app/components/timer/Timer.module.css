@@ -217,6 +217,7 @@
   justify-content: space-between;
   gap: 8px;
   font-size: 12px;
+  white-space: nowrap;
 }
 
 .fieldInput {
@@ -226,7 +227,7 @@
 }
 
 .fieldInput input {
-  width: 52px;
+  width: 42px;
   height: 26px;
   padding: 0 6px;
   border: none;

@@ -211,15 +211,22 @@
   list-style: none;
   display: flex;
   flex-direction: column;
+  /* Row text lines up with the heading; the hover tint reaches past it. */
+  margin: 0 -10px;
 }
 
 .row {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 42px;
-  padding: 4px 0;
-  border-top: 1px solid #7352ee;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  transition: background 0.12s ease;
+}
+
+.row:hover {
+  background: rgb(255 255 255 / 0.1);
 }
 
 .row svg {
@@ -246,8 +253,6 @@
 }
 
 .blank {
-  padding-top: 12px;
-  border-top: 1px solid #7352ee;
   font-size: 13px;
 }
 

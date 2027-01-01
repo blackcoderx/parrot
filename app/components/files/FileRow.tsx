@@ -53,42 +53,40 @@ export function FileRow({
         {subject && <span className={styles.subject}>{subject.name}</span>}
       </Link>
 
-      {/* One slot at the right edge: the reading progress, which flips over on hover (or
-          keyboard focus) like a card to reveal the actions on its back. */}
+      {/* One slot at the right edge: the reading progress, swapped for the actions on hover (or
+          keyboard focus). */}
       <div className={styles.side}>
-        <div className={styles.flip}>
-          <span className={`${styles.face} ${styles.front}`} title="Last page read">
-            {progress(doc)}
-          </span>
-          <div className={`${styles.face} ${styles.back}`}>
-            <Button
-              variant="ghost"
-              size="sm"
-              icon
-              onClick={() => setEditing(true)}
-              aria-label={`Rename ${doc.title}`}
-              title="Rename"
-            >
-              <PencilIcon size={14} />
-            </Button>
-            <MoveMenu
-              title={doc.title}
-              current={doc.subject_id}
-              subjects={subjects}
-              onMove={onMove}
-            />
-            <Button
-              variant="ghost"
-              size="sm"
-              icon
-              data-danger=""
-              onClick={() => setConfirming(true)}
-              aria-label={`Remove ${doc.title}`}
-              title="Remove"
-            >
-              <TrashIcon />
-            </Button>
-          </div>
+        <span className={`${styles.face} ${styles.progress}`} title="Last page read">
+          {progress(doc)}
+        </span>
+        <div className={`${styles.face} ${styles.actions}`}>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon
+            onClick={() => setEditing(true)}
+            aria-label={`Rename ${doc.title}`}
+            title="Rename"
+          >
+            <PencilIcon size={14} />
+          </Button>
+          <MoveMenu
+            title={doc.title}
+            current={doc.subject_id}
+            subjects={subjects}
+            onMove={onMove}
+          />
+          <Button
+            variant="ghost"
+            size="sm"
+            icon
+            data-danger=""
+            onClick={() => setConfirming(true)}
+            aria-label={`Remove ${doc.title}`}
+            title="Remove"
+          >
+            <TrashIcon />
+          </Button>
         </div>
       </div>
 

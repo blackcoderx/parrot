@@ -17,22 +17,20 @@
   color: var(--muted);
 }
 
+/* Rows reach 8px past the page on each side, so their text lines up with it. */
 .list {
   list-style: none;
   display: flex;
   flex-direction: column;
+  margin: 0 -8px;
 }
 
 .row {
   display: flex;
   align-items: center;
-  min-height: 40px;
-  border-bottom: 1px solid var(--border);
+  min-height: 38px;
+  border-radius: 6px;
   transition: background 0.12s ease;
-}
-
-.row:last-child {
-  border-bottom: none;
 }
 
 .row:hover {
@@ -74,26 +72,14 @@
   color: var(--muted);
 }
 
-/* Right-edge slot: reading progress on the front, the actions on the back. */
+/* Right-edge slot: the reading progress, which fades out for the actions on hover. Both are
+   flat, stacked faces: turning them in 3D let the progress show through in some browsers. */
 .side {
+  position: relative;
   flex-shrink: 0;
   width: 94px;
-  height: 28px;
+  height: 30px;
   margin: 0 4px 0 8px;
-  perspective: 400px;
-}
-
-.flip {
-  position: relative;
-  height: 100%;
-  transform-style: preserve-3d;
-  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.3, 1);
-}
-
-.row:hover .flip,
-.row:focus-within .flip,
-.flip:has([data-popup-open]) {
-  transform: rotateX(180deg);
 }
 
 .face {
@@ -102,10 +88,10 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  backface-visibility: hidden;
+  transition: opacity 0.12s ease;
 }
 
-.front {
+.progress {
   padding-right: 4px;
   font-size: 12px;
   color: var(--muted);
@@ -113,35 +99,20 @@
   white-space: nowrap;
 }
 
-.back {
+/* Still reachable with Tab while hidden, but not by a stray click or tap. */
+.actions {
   gap: 2px;
-  transform: rotateX(180deg);
+  opacity: 0;
+  pointer-events: none;
 }
 
-/* Reduced motion: cross-fade the faces instead of turning the card over. */
-@media (prefers-reduced-motion: reduce) {
-  .flip,
-  .row:hover .flip,
-  .row:focus-within .flip,
-  .flip:has([data-popup-open]) {
-    transform: none;
-    transition: none;
-  }
-  .face {
-    transition: opacity 0.15s ease;
-  }
-  .back {
-    transform: none;
-    opacity: 0;
-  }
-  .row:hover .front,
-  .row:focus-within .front {
-    opacity: 0;
-  }
-  .row:hover .back,
-  .row:focus-within .back {
-    opacity: 1;
-  }
+.row:is(:hover, :has(:focus-visible), :has([data-popup-open])) .progress {
+  opacity: 0;
+}
+
+.row:is(:hover, :has(:focus-visible), :has([data-popup-open])) .actions {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .input {
