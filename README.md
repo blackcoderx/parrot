@@ -48,9 +48,13 @@ your own machine; fork it and go.
 
 - A **linked note** is one idea in your own words, with a title that states it. Write one with
   **New note** on Today, Notes or a subject's page. Markdown and LaTeX work.
-- **Link** it to other notes and say why they belong together; the link and the reason show on
-  both. **Continue** a note to build a trail of thought.
-- On the **Notes** page, following a link opens the next note beside the one you were reading.
+- **Continue** writes a new note that follows on from the open one, building a trail of thought.
+- **Link a note** connects two notes you already have, even across subjects: open one, click **Link a
+  note**, find the other, and say why they belong together (optional, but it's what you'll want to
+  know weeks later). For example, "Gradient descent walks downhill on the loss" links to "A model
+  that fits noise will not generalise" because "this says when to stop trusting the fit".
+- A link and its reason show on both notes. Click it to open the other note beside the one you're
+  reading; point at it and click the pencil to change the reason or remove the link.
 - The **Inbox** collects quick thoughts (notes saved without a title), the notes you write in PDFs,
   and your web clips. Turn each into a linked note, or dismiss it; dismissing never deletes the
   original.
