@@ -5,6 +5,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
+import { linkedNote } from "@/components/notes/noteLinks";
 
 // Stable module-scope plugin arrays (avoid re-allocating per render).
 const REMARK_PLUGINS = [remarkGfm, remarkMath];
@@ -65,8 +66,10 @@ function normalizeInline(src: string): string {
     .join("");
 }
 
-/** Links open in a new tab safely. */
+/** Links open in a new tab safely; one to a note stays in Parrot (see NotePeek). */
 function Link(props: React.ComponentPropsWithoutRef<"a">) {
+  const noteId = linkedNote(props.href);
+  if (noteId) return <a {...props} data-note-link={noteId} />;
   return <a {...props} target="_blank" rel="noreferrer noopener" />;
 }
 

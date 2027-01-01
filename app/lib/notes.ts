@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 import { WAITING, db } from "./db";
+import { linkTarget, linkedIds, plainLinks, relabel } from "@/components/notes/noteLinks";
 import type { InboxItem, Note, NoteRef, NoteSource, NoteSummary } from "@/types";
 
 // Linked notes and the Inbox. Tables: createNoteTables in lib/db.ts.
@@ -14,15 +15,16 @@ const TITLE = (n: string) =>
 
 /** Every linked note (not quick thoughts), oldest first. */
 export function listNotes(filter: { subjectId?: string } = {}): NoteSummary[] {
-  return db
+  const notes = db
     .prepare(
-      `SELECT id, title, substr(body, 1, 200) AS excerpt, subject_id, parent_id, created_at,
+      `SELECT id, title, substr(body, 1, 600) AS excerpt, subject_id, parent_id, created_at,
               updated_at
          FROM notes
         WHERE inbox = 0 ${filter.subjectId === undefined ? "" : "AND subject_id = @subjectId"}
         ORDER BY created_at ASC`,
     )
     .all({ subjectId: filter.subjectId ?? null }) as NoteSummary[];
+  return notes.map((n) => ({ ...n, excerpt: plainLinks(n.excerpt).slice(0, 200) }));
 }
 
 interface NoteDbRow {
@@ -97,18 +99,40 @@ export function getNote(id: string): Note | undefined {
     children: db
       .prepare(`${ref} FROM notes n WHERE n.parent_id = ? ORDER BY n.created_at ASC`)
       .all(id) as NoteRef[],
-    links: db
-      .prepare(
-        `${ref}, l.why
-           FROM note_links l
-           JOIN notes n ON n.id = CASE WHEN l.from_id = @id THEN l.to_id ELSE l.from_id END
-          WHERE l.from_id = @id OR l.to_id = @id
-          ORDER BY l.created_at ASC`,
-      )
-      .all({ id }) as Note["links"],
+    links: linksOf(row, ref),
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
+}
+
+/**
+ * The notes linked to this one: those in note_links, then those one of the two links to in its
+ * text. The text is read each time rather than copied into note_links, so they can't disagree.
+ */
+function linksOf({ id, body }: NoteDbRow, ref: string): Note["links"] {
+  const made = db
+    .prepare(
+      `${ref}, l.why
+         FROM note_links l
+         JOIN notes n ON n.id = CASE WHEN l.from_id = @id THEN l.to_id ELSE l.from_id END
+        WHERE l.from_id = @id OR l.to_id = @id
+        ORDER BY l.created_at ASC`,
+    )
+    .all({ id }) as (NoteRef & { why: string })[];
+  const inText = db
+    .prepare(
+      `${ref} FROM notes n
+        WHERE n.id <> @id
+          AND (n.id IN (SELECT value FROM json_each(@ids)) OR instr(n.body, @target) > 0)
+        ORDER BY n.created_at ASC`,
+    )
+    .all({ id, ids: JSON.stringify(linkedIds(body)), target: linkTarget(id) }) as NoteRef[];
+  const inTextIds = new Set(inText.map((n) => n.id));
+  const madeIds = new Set(made.map((n) => n.id));
+  return [
+    ...made.map((n) => ({ ...n, in_text: inTextIds.has(n.id) })),
+    ...inText.filter((n) => !madeIds.has(n.id)).map((n) => ({ ...n, why: "", in_text: true })),
+  ];
 }
 
 /** What a note can be made from: a PDF note (its highlight id) or a web clip. */
@@ -190,7 +214,8 @@ export function createNote(input: {
 
 /**
  * Change a note (fields left out are kept). `detach` starts a trail of its own. A parent can't be
- * set here, only when the note is made, so trails can never loop.
+ * set here, only when the note is made, so trails can never loop. A new title is carried into the
+ * notes that link to it.
  */
 export function updateNote(
   id: string,
@@ -208,15 +233,34 @@ export function updateNote(
   if (fields.subjectId !== undefined) sets.push("subject_id = @subjectId");
   if (fields.inbox !== undefined) sets.push("inbox = @inbox");
   if (fields.detach) sets.push("parent_id = NULL");
-  db.prepare(`UPDATE notes SET ${sets.join(", ")} WHERE id = @id`).run({
-    id,
-    now: Date.now(),
-    title: fields.title ?? null,
-    body: fields.body ?? null,
-    subjectId: fields.subjectId ?? null,
-    inbox: fields.inbox ? 1 : 0,
-  });
-  return getNote(id);
+  return db.transaction(() => {
+    if (fields.title) rename(id, fields.title);
+    db.prepare(`UPDATE notes SET ${sets.join(", ")} WHERE id = @id`).run({
+      id,
+      now: Date.now(),
+      title: fields.title ?? null,
+      body: fields.body ?? null,
+      subjectId: fields.subjectId ?? null,
+      inbox: fields.inbox ? 1 : 0,
+    });
+    return getNote(id);
+  })();
+}
+
+/** Put a note's new title in the links to it. Those notes don't count as worked on. */
+function rename(id: string, title: string): void {
+  const old = db.prepare("SELECT title FROM notes WHERE id = ?").get(id) as
+    | { title: string }
+    | undefined;
+  if (!old?.title || old.title === title) return;
+  const linking = db
+    .prepare("SELECT id, body FROM notes WHERE id <> ? AND instr(body, ?) > 0")
+    .all(id, linkTarget(id)) as { id: string; body: string }[];
+  const update = db.prepare("UPDATE notes SET body = ? WHERE id = ?");
+  for (const n of linking) {
+    const body = relabel(n.body, id, old.title, title);
+    if (body !== n.body) update.run(body, n.id);
+  }
 }
 
 /** Delete a note and its links. Notes that continued it now continue the one before it. */

@@ -98,6 +98,13 @@ export function NotePane({
       {/* A shortcut for the mouse; the button above does the same for everyone. */}
       <div
         className={styles.paneBody}
+        onClickCapture={(e) => {
+          if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+          const link = (e.target as HTMLElement).closest<HTMLElement>("a[data-note-link]");
+          if (!link) return;
+          e.preventDefault(); // opens beside this card instead of on its own
+          onOpenLinked(link.dataset.noteLink!);
+        }}
         onClick={(e) => {
           const onLink = (e.target as HTMLElement).closest("a, button");
           if (!onLink && window.getSelection()?.isCollapsed !== false) onExpand();
@@ -137,6 +144,7 @@ export function NotePane({
               {note.children.map((c) => (
                 <NoteRow
                   key={c.id}
+                  id={c.id}
                   title={c.title}
                   current={isOpen(c.id)}
                   onOpen={() => onOpen(c.id)}

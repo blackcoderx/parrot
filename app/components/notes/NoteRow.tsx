@@ -5,6 +5,7 @@ import styles from "./Notes.module.css";
 
 /** Another note, as a row to click. `current` marks one that's already on screen. */
 export function NoteRow({
+  id,
   title,
   why,
   depth = 0,
@@ -12,6 +13,7 @@ export function NoteRow({
   onOpen,
   onEdit,
 }: {
+  id: string;
   title: string;
   /** Why it's linked. */
   why?: string;
@@ -27,7 +29,12 @@ export function NoteRow({
       data-open={current || undefined}
       style={depth ? { marginLeft: Math.min(depth, 5) * 14 } : undefined}
     >
-      <button className={styles.linkMain} onClick={onOpen} aria-current={current || undefined}>
+      <button
+        className={styles.linkMain}
+        onClick={onOpen}
+        aria-current={current || undefined}
+        data-note-link={current ? undefined : id}
+      >
         <span className={styles.linkText}>
           <span className={styles.linkTitle}>
             <Markdown inline>{title}</Markdown>

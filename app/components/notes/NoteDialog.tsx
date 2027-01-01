@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { sendJson } from "@/components/api";
-import type { NoteRequest } from "@/components/shell/ShellContext";
+import { type NoteRequest, useShell } from "@/components/shell/ShellContext";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog, Modal } from "@/components/ui/Modal";
 import { ExpandIcon } from "@/components/ui/icons";
@@ -27,6 +27,7 @@ export default function NoteDialog({
   /** `full`: go on writing it as a full page. */
   onSaved: (note: Note, full: boolean) => void;
 }) {
+  const { reload } = useShell();
   const { note, parent, from } = request;
   const initial = {
     title: note?.title ?? "",
@@ -133,8 +134,9 @@ export default function NoteDialog({
             className={styles.bodyInput}
             defaultValue={initial.body}
             onChange={setBody}
-            placeholder="Explain it in your own words. Markdown and LaTeX work: $x^2$"
+            placeholder="Explain it in your own words. Markdown and LaTeX work: $x^2$. Type [[ to link a note."
             label="Text"
+            links={{ noteId: note?.id, subjectId, onCreated: reload }}
           />
           {failed && (
             <p className={styles.error} role="alert">

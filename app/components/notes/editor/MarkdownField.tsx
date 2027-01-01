@@ -7,6 +7,7 @@ import { EditorState } from "@codemirror/state";
 import { EditorView, drawSelection, keymap, placeholder as placeholderText } from "@codemirror/view";
 import { livePreview } from "./livePreview";
 import { mathSyntax } from "./math";
+import { type NoteLinking, wikiLinks } from "./wikiLinks";
 import styles from "./Editor.module.css";
 
 export interface MarkdownFieldHandle {
@@ -24,6 +25,7 @@ export default function MarkdownField({
   onChange,
   placeholder = "",
   label,
+  links,
   className,
 }: {
   ref?: React.Ref<MarkdownFieldHandle>;
@@ -31,16 +33,22 @@ export default function MarkdownField({
   onChange: (value: string) => void;
   placeholder?: string;
   label: string;
+  /** Typing `[[` links other notes. */
+  links?: NoteLinking;
   className?: string;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView>(null);
   const [initial] = useState({ defaultValue, placeholder, label });
   const changed = useEffectEvent(onChange);
+  const linking = useEffectEvent(() => links);
 
   useEffect(() => {
+    const host = hostRef.current!;
+    // In a window, suggestions must be inside it: a click elsewhere closes the window.
+    const around = host.closest<HTMLElement>("[role=dialog]") ?? document.body;
     const view = new EditorView({
-      parent: hostRef.current!,
+      parent: host,
       state: EditorState.create({
         doc: initial.defaultValue,
         extensions: [
@@ -52,6 +60,7 @@ export default function MarkdownField({
           // Ctrl/⌘+Enter belongs to the window around it (Save).
           keymap.of([...defaultKeymap.filter((k) => k.key !== "Mod-Enter"), ...historyKeymap]),
           livePreview,
+          wikiLinks(() => linking(), around),
           placeholderText(initial.placeholder),
           EditorView.contentAttributes.of({
             "aria-label": initial.label,

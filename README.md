@@ -57,6 +57,9 @@ your own machine; fork it and go.
 - Click a card to read or edit it as a **full page**, with the passage it came from, its trail and
   its linked notes beside it. It saves by itself.
 - On the **Notes** page, fold a trail with the arrow next to it, or all of them with **Fold all**.
+- **Link as you write**: type `[[` and pick a note, or create a new one with what you typed. The link
+  shows on both notes. Point at a link to peek at the note; click it to open it. Renaming a note
+  updates the links to it, except ones you've reworded.
 - **Link a note** connects two notes you already have, even across subjects: open one, click **Link a
   note**, find the other, and say why they belong together (optional, but it's what you'll want to
   know weeks later). For example, "Gradient descent walks downhill on the loss" links to "A model

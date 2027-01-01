@@ -44,6 +44,9 @@ export function LinkDialog({
   const others = (notes ?? []).filter((n) => !linked.has(n.id));
   const shown = others.filter((n) => matchesFilter(`${n.title} ${n.excerpt}`, filter));
 
+  const unlink = (to: string) =>
+    fetch(`/api/notes/${note.id}/links?to=${to}`, { method: "DELETE" });
+
   async function send(request: Promise<Response>) {
     const res = await request.catch(() => null);
     if (res?.ok) onChanged();
@@ -63,7 +66,9 @@ export function LinkDialog({
           className={styles.form}
           onSubmit={(e) => {
             e.preventDefault();
-            send(sendJson(`/api/notes/${note.id}/links`, "PUT", { to: picked.id, why }));
+            // With no reason left, a link that's in the text needs nothing more.
+            if (link?.in_text && !why.trim()) send(unlink(link.id));
+            else send(sendJson(`/api/notes/${note.id}/links`, "PUT", { to: picked.id, why }));
           }}
         >
           <p className={styles.picked}>{picked.title}</p>
@@ -78,14 +83,14 @@ export function LinkDialog({
           />
           {failed && <Failed />}
           <div className={styles.bar}>
-            {link ? (
+            {link?.in_text ? (
+              <p className={styles.context}>To remove it, delete it from the text.</p>
+            ) : link ? (
               <Button
                 size="sm"
                 variant="ghost"
                 data-danger=""
-                onClick={() =>
-                  send(fetch(`/api/notes/${note.id}/links?to=${link.id}`, { method: "DELETE" }))
-                }
+                onClick={() => send(unlink(link.id))}
               >
                 Remove link
               </Button>

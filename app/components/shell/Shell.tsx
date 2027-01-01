@@ -7,6 +7,7 @@ import { getJson } from "@/components/api";
 import { DeadlinesDialog } from "@/components/deadlines/DeadlinesDialog";
 import { SubjectChooser } from "@/components/files/SubjectChooser";
 import { uploadPdf } from "@/components/files/upload";
+import { NotePeek } from "@/components/notes/NotePeek";
 import { SettingsDialog } from "@/components/settings/SettingsDialog";
 import { pickStudyNext } from "@/components/subjects/studied";
 import { useNow } from "@/components/timer/TimerProvider";
@@ -151,6 +152,7 @@ export function Shell({ initial, children }: { initial: SidebarData; children: R
           else router.refresh(); // pages that show its name
         }}
       />
+      <NotePeek />
       {writing && (
         <NoteDialog
           request={writing}

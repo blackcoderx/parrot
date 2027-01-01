@@ -269,8 +269,11 @@ export interface Note {
   source: NoteSource | null;
   parent: NoteRef | null;
   children: NoteRef[];
-  /** Linked notes, whichever end the link was made from, and why they're linked. */
-  links: (NoteRef & { why: string })[];
+  /**
+   * Linked notes, whichever end the link was made from, and why they're linked. `in_text`: one of
+   * the two links to the other in its text, so it stays linked while that's there.
+   */
+  links: (NoteRef & { why: string; in_text: boolean })[];
   created_at: number;
   updated_at: number;
 }

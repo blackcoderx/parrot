@@ -164,6 +164,16 @@ time, retries, and flushes when the note or page closes. It always opens the ser
 (`latestNote`) and checks again when the window regains focus, so it can't save over newer text.
 `katex` is pinned to one version by `overrides`: its CSS only fits the HTML of the same version.
 
+**Links in a note's text.** Typing `[[` (`editor/wikiLinks.ts`, CodeMirror autocomplete) offers notes,
+or makes one, and writes a plain Markdown link, `[title](/notes?open=<id>)`; `noteLinks.ts` is the one
+place that knows that form, for server and client. `livePreview.ts` never shows the address. Such links
+aren't copied into `note_links`: `linksOf` (`lib/notes.ts`) reads them from both notes' text and marks
+them `in_text`; `note_links` holds the ones made with Link a note, and any reason. `updateNote` carries
+a new title into links that still said the old one. `NotePeek`, in the shell, handles every
+`[data-note-link]` on the page, editor included: hovering shows the note, and clicking an `<a>` opens
+it. The FTS index holds the raw text, addresses too, so `searchIdeas` checks notes with links again
+without them.
+
 **Deadlines.** `components/deadlines/DeadlinesDialog.tsx` shows a tear-off countdown (`TearOff`), a
 month and the list, and adds / edits / removes rows through `/api/deadlines`. `due` is the local day,
 YYYY-MM-DD, so days are counted on the client against local midnight (`dates.ts`). When the count

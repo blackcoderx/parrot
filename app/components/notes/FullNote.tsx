@@ -11,6 +11,7 @@ import { edit, flush, hasUnsaved, latestNote, useSaveStatus } from "./autosave";
 import type { MarkdownFieldHandle } from "./editor/MarkdownField";
 import { LinkedNotes } from "./LinkedNotes";
 import { NoteMenu } from "./NoteMenu";
+import { linkedIds } from "./noteLinks";
 import { NoteRow } from "./NoteRow";
 import { SourceLine } from "./SourceLine";
 import { SubjectPicker } from "./SubjectPicker";
@@ -45,7 +46,7 @@ export function FullNote({
   onChanged: () => void;
   onDelete: () => void;
 }) {
-  const { subjects } = useShell();
+  const { subjects, reload: reloadSidebar } = useShell();
   // Always fetched afresh, never from a cached page: saving over newer text would lose it.
   const [note, setNote] = useState<Note | null | undefined>();
   const [title, setTitle] = useState("");
@@ -114,9 +115,12 @@ export function FullNote({
   }
 
   function onBody(value: string) {
+    const relinked = linkedIds(value).join() !== linkedIds(bodyRef.current).join();
     bodyRef.current = value;
     // The server won't keep a note with nothing in it.
     if (value.trim() || !untitled || !note?.inbox) edit(id, { body: value });
+    // Links in the text are listed beside it. Saves first.
+    if (relinked) setReloads((n) => n + 1);
   }
 
   return (
@@ -167,8 +171,9 @@ export function FullNote({
               className={styles.sheetBody}
               defaultValue={text.body}
               onChange={onBody}
-              placeholder="Explain it in your own words. Markdown and LaTeX work: $x^2$"
+              placeholder="Explain it in your own words. Markdown and LaTeX work: $x^2$. Type [[ to link a note."
               label="Text"
+              links={{ noteId: id, subjectId, onOpen, onCreated: reloadSidebar }}
             />
           </article>
 
@@ -191,6 +196,7 @@ export function FullNote({
                     {trail.map((r) => (
                       <NoteRow
                         key={r.note.id}
+                        id={r.note.id}
                         title={r.note.id === id ? title || r.note.title : r.note.title}
                         depth={r.depth}
                         current={r.note.id === id}

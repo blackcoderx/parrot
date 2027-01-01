@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { TextInput } from "@/components/ui/TextInput";
 import type { Note } from "@/types";
+import { plainLinks } from "./noteLinks";
 import styles from "./Notes.module.css";
 
 /** A flashcard from a note: its idea is the answer, and the reader writes the question. */
@@ -20,7 +21,7 @@ export function CardDialog({
 }) {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState(() =>
-    [note.title, note.body].filter(Boolean).join("\n\n").slice(0, 5000),
+    [note.title, plainLinks(note.body)].filter(Boolean).join("\n\n").slice(0, 5000),
   );
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);

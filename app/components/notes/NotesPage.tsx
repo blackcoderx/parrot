@@ -72,10 +72,13 @@ export function NotesPage({
     if (missing) fetchNotes(missing.split(",")).then(merge);
   }, [missing]);
 
-  /** After a change: notes name each other, so fetch everything on screen again. */
+  /**
+   * After a change: notes name each other, so fetch everything on screen again, and forget the
+   * rest until it's shown.
+   */
   async function refresh() {
     await flushAll();
-    fetchNotes(ids).then(merge);
+    fetchNotes(ids).then(setLoaded);
     getJson<NoteSummary[]>("/api/notes")
       .then(setNotes)
       .catch(() => {});

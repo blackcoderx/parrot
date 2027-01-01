@@ -4,6 +4,7 @@ import Database from "better-sqlite3";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { linkedIds, plainLinks } from "@/components/notes/noteLinks";
 import { BACKUP_DIR, DB_PATH, ensureDirs } from "./paths";
 import { intervals, statusOf, type Srs } from "./srs";
 import type {
@@ -1052,11 +1053,43 @@ function ftsQuery(text: string): string | null {
   return terms.length ? terms.map((t) => `"${t}"*`).join(" ") : null;
 }
 
+/** Words for comparing the way the index does: lowercase, accents folded. */
+const foldWord = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/**
+ * A snippet of a note that links to others, leaving out the links' addresses, which are indexed
+ * with the rest of its text. Null if the words were only found in those.
+ */
+function linkedSnippet(title: string, body: string, search: string): string | null {
+  const text = plainLinks(body);
+  const wanted = (search.match(/[\p{L}\p{N}]+/gu) ?? []).map(foldWord);
+  const inTitle = (title.match(/[\p{L}\p{N}]+/gu) ?? []).map(foldWord);
+  const found = [...text.matchAll(/[\p{L}\p{N}\p{M}]+/gu)].flatMap((m) => {
+    const word = foldWord(m[0]);
+    const hits = wanted.filter((w) => word.startsWith(w));
+    return hits.length ? [{ from: m.index, to: m.index + m[0].length, hits }] : [];
+  });
+  const all = wanted.every(
+    (w) => found.some((f) => f.hits.includes(w)) || inTitle.some((t) => t.startsWith(w)),
+  );
+  if (!all) return null;
+  const from = Math.max(0, (found[0]?.from ?? 0) - 50);
+  const to = Math.min(text.length, from + 180);
+  let out = from > 0 ? "…" : "";
+  let at = from;
+  for (const f of found) {
+    if (f.to > to) break;
+    out += `${text.slice(at, f.from)}\u0001${text.slice(f.from, f.to)}\u0002`;
+    at = f.to;
+  }
+  return out + text.slice(at, to) + (to < text.length ? "…" : "");
+}
+
 /** Linked notes matching an FTS5 query, best first; a match in the title counts for more. */
-function searchIdeas(query: string, subject: string | null | undefined, limit: number) {
+function searchIdeas(text: string, query: string, subject: string | null | undefined, limit: number) {
   const rows = db
     .prepare(
-      `SELECT n.id, n.title, n.inbox, n.subject_id,
+      `SELECT n.id, n.title, n.inbox, n.subject_id, n.body,
               snippet(note_index, -1, char(1), char(2), '…', 24) AS snippet
          FROM note_index i
          JOIN notes n ON n.id = i.ref_id
@@ -1069,9 +1102,13 @@ function searchIdeas(query: string, subject: string | null | undefined, limit: n
     title: string;
     inbox: number;
     subject_id: string | null;
+    body: string;
     snippet: string;
   }[];
-  return rows.map((r): SearchResult => ({ kind: "idea", ...r, inbox: r.inbox === 1 }));
+  return rows.flatMap(({ body, ...r }): SearchResult[] => {
+    const snippet = linkedIds(body).length ? linkedSnippet(r.title, body, text) : r.snippet;
+    return snippet === null ? [] : [{ kind: "idea", ...r, snippet, inbox: r.inbox === 1 }];
+  });
 }
 
 /**
@@ -1087,7 +1124,7 @@ export function search(
   const limit = options.limit ?? 50;
   const ideas =
     options.kind === undefined || options.kind === "note"
-      ? searchIdeas(query, options.subject, Math.ceil(limit / 2))
+      ? searchIdeas(text, query, options.subject, Math.ceil(limit / 2))
       : [];
   const where = ["search_index MATCH @query"];
   if (options.kind) where.push("s.kind = @kind");

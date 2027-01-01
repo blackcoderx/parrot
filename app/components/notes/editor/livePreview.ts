@@ -10,6 +10,7 @@ import {
 } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 import type { SyntaxNodeRef } from "@lezer/common";
+import { linkedNote } from "../noteLinks";
 import { latexOf } from "./math";
 import { BulletWidget, CheckboxWidget, MarkdownWidget, MathWidget } from "./widgets";
 import styles from "./Editor.module.css";
@@ -25,7 +26,7 @@ interface Preview {
   /** The mouse is down: hold still, so text doesn't shift under it mid-click. */
   pressed: boolean;
   decorations: DecorationSet;
-  /** Hidden list indentation, which the cursor steps over. */
+  /** Hidden list indentation and link addresses, which the cursor steps over. */
   atomic: DecorationSet;
 }
 
@@ -169,9 +170,29 @@ function build(state: EditorState, reveal: Reveal): Omit<Preview, "reveal" | "pr
           const url = node.node.getChild("URL");
           // "[1]" is only a link once it has somewhere to go.
           if (!url) return;
-          link(from, to, doc.sliceString(url.from, url.to));
           const shown = touched(from, to);
           const text = node.node.getChildren("LinkMark");
+          const href = doc.sliceString(url.from, url.to);
+          const noteId = linkedNote(href);
+          if (noteId) {
+            const [open, close] = text;
+            if (open.to === close.from) return; // no words left to show, so show the source
+            add(
+              from,
+              to,
+              Decoration.mark({
+                class: styles.noteLink,
+                attributes: { "data-note-link": noteId },
+              }),
+            );
+            symbol(open.from, open.to, shown);
+            symbol(close.from, close.to, shown);
+            // The address is only an id, so it never shows.
+            add(close.to, to, hide);
+            atomic.push(hide.range(close.to, to));
+            return;
+          }
+          link(from, to, href);
           symbol(text[0].from, text[0].to, shown);
           if (text[1]) symbol(text[1].from, to, shown);
           return;

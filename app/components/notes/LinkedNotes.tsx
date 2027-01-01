@@ -34,6 +34,7 @@ export function LinkedNotes({
           {note.links.map((l) => (
             <NoteRow
               key={l.id}
+              id={l.id}
               title={l.title}
               why={l.why}
               current={isOpen?.(l.id)}
@@ -43,7 +44,11 @@ export function LinkedNotes({
           ))}
         </ul>
       ) : (
-        explain && <p className={styles.hint}>Ideas from anywhere that connect to this one.</p>
+        explain && (
+          <p className={styles.hint}>
+            Ideas from anywhere that connect to this one. Type [[ while writing to link one.
+          </p>
+        )
       )}
       <Button
         variant="ghost"

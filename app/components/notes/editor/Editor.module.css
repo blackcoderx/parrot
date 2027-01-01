@@ -195,3 +195,60 @@
   max-width: 100%;
   border-radius: 6px;
 }
+
+/* ---- Links to notes ---- */
+
+.noteLink {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* The list that `[[` opens. Like a menu (components/ui/Menu.module.css). Repeated to beat
+   CodeMirror's own rules. */
+.suggestions.suggestions.suggestions.suggestions {
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: 0 16px 40px -8px rgba(2, 1, 0, 0.24);
+}
+
+.suggestions.suggestions.suggestions.suggestions > ul {
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  max-height: 300px;
+  padding: 4px;
+  font-family: inherit;
+  scrollbar-width: none;
+}
+
+.suggestions.suggestions.suggestions.suggestions > ul > li {
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.suggestions.suggestions.suggestions.suggestions > ul > li[aria-selected] {
+  background: color-mix(in srgb, var(--accent) 12%, var(--background));
+  color: inherit;
+}
+
+/* Shown with its maths typeset instead. */
+.suggestions :global(.cm-completionLabel) {
+  display: none;
+}
+
+.suggestion {
+  overflow-wrap: anywhere;
+}
+
+.create .suggestion {
+  color: var(--accent);
+  font-weight: 500;
+}

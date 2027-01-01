@@ -17,6 +17,7 @@
     "@ai-sdk/openai-compatible": "^3.0.37",
     "@ai-sdk/react": "^4.0.82",
     "@base-ui/react": "^1.10.0",
+    "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/lang-markdown": "^6.5.3",
     "@codemirror/language": "^6.13.1",
