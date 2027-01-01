@@ -41,13 +41,14 @@ bun run package:win  # dist/parrot-windows.zip — standalone server + portable 
 never in the repo:
 
 ```
-~/.parrot/  parrot.db (SQLite)  +  pdfs/{id}.pdf  +  config.json (optional API keys)
+~/.parrot/  parrot.db (SQLite)  +  pdfs/{id}.pdf  +  backups/  +  config.json (optional API keys)
 ```
 
 `app/lib/paths.ts` resolves those paths; `app/lib/db.ts` opens the better-sqlite3 singleton and
 runs `CREATE TABLE IF NOT EXISTS` migrations on import (tables: `documents`, `highlights`, `chats`,
 `messages`, `settings`, `flashcards`, `flashcard_reviews`, `outlines`, `focus_sessions`, `subjects`,
-`deadlines`, `clips`, `clip_messages`, plus the `search_index` FTS5 table).
+`deadlines`, `clips`, `clip_messages`, `notes`, `note_links`, `inbox_dismissed`, plus the
+`search_index` and `note_index` FTS5 tables).
 The singleton is cached on `globalThis` in dev, so **restart `next dev` after adding a migration**.
 
 **Server boundary.** Everything in `app/lib/*` starts with `import "server-only"` and may only be
@@ -131,6 +132,23 @@ clips, and files. `/files` lists every document; both use `useFiles` + `FileRow`
 `components/flashcards/CardDeck.tsx`, used by both `/flashcards` and subject pages (`subjectId`
 scopes it).
 
+**Linked notes + Inbox (Zettelkasten).** A linked note is one idea in the reader's own words, separate
+from notes written in the PDF reader (`highlights.note`, left as they are). Queries are in
+`lib/notes.ts`, tables in `createNoteTables` (`db.ts`): `notes` (`parent_id` = the note it continues,
+so chains are *trails*; `inbox = 1` = an untitled quick thought; source columns, with `source_label`
+outliving a deleted PDF or clip), `note_links` (one row per pair, shown from both ends, optional
+`why`) and `inbox_dismissed`. Before these tables are first added to an existing library, `backUp`
+copies it to `~/.parrot/backups/` and throws, changing nothing, if it can't. No existing table was
+changed, so an older Parrot still opens the library; keep it that way. A parent is only set when a
+note is created (or cleared by `detach`), so trails can't loop; `deleteNote` moves children up.
+The Inbox (`/inbox`) is quick thoughts plus every PDF note and clip not in `inbox_dismissed` (the
+`WAITING` SQL in `db.ts`, shared with the sidebar count); dismissing never touches the original.
+`/notes?open=a,b,c` shows notes side by side (`NotesPage`, `NotePane`): following a link pushes
+history, and container queries fold panes that don't fit into spines. Write or edit one from
+anywhere with `useShell().writeNote(...)`, which opens `NoteDialog`. Today shows a subject's trails
+(`components/notes/trails.ts`), or its files while it has no notes. Only a note with a PDF source can
+make a flashcard, because `flashcards.document_id` is required.
+
 **Deadlines.** `components/deadlines/DeadlinesDialog.tsx` shows a tear-off countdown (`TearOff`), a
 month and the list, and adds / edits / removes rows through `/api/deadlines`. `due` is the local day,
 YYYY-MM-DD, so days are counted on the client against local midnight (`dates.ts`). When the count
@@ -152,7 +170,8 @@ UI (`useParrotChat`, `ChatMessages`, `ChatComposer` in `components/chat/`) is sh
 **Search.** `search_index` is an FTS5 table (unicode61, accents folded, prefix indexes) over
 highlights (kind `note` when it has a note, else `highlight`) and clips. `createSearchIndex` in
 `db.ts` builds it once from existing rows; triggers on `highlights` and `clips` keep it current,
-so nothing else writes to it. A PDF's own title is deliberately not indexed. `search()` turns the
+so nothing else writes to it. Linked notes are in `note_index`, kept the same way and apart because
+an older Parrot wouldn't know their kind; `search()` puts them first, as kind `idea`. A PDF's own title is deliberately not indexed. `search()` turns the
 typed words into quoted prefix terms (so FTS syntax can't break it) and returns `SearchResult`s
 with `snippet()` matches wrapped in char(1)/char(2), which `components/search/Snippet.tsx` turns
 into `<mark>`s. `SearchDialog` (Ctrl/⌘+K, mounted in the root layout, off on `/ext`) calls

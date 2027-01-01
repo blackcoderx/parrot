@@ -7,14 +7,22 @@ import { ClipList } from "@/components/clips/ClipList";
 import { CardDeck } from "@/components/flashcards/CardDeck";
 import { FileRow } from "@/components/files/FileRow";
 import { useFiles, type FileDoc } from "@/components/files/useFiles";
+import { NoteList } from "@/components/notes/NoteList";
 import { KindMarker } from "@/components/reader/AnnotationList";
 import Markdown from "@/components/reader/Markdown";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { useShell } from "@/components/shell/ShellContext";
 import { Button } from "@/components/ui/Button";
 import { TextInput } from "@/components/ui/TextInput";
-import { PlusIcon } from "@/components/ui/icons";
-import type { Clip, StudyCard, Subject, SubjectAnnotation, SubjectSummary } from "@/types";
+import { FileIcon, PlusIcon } from "@/components/ui/icons";
+import type {
+  Clip,
+  NoteSummary,
+  StudyCard,
+  Subject,
+  SubjectAnnotation,
+  SubjectSummary,
+} from "@/types";
 import { matchesFilter } from "@/components/search/filter";
 import { formatStudied, isStale } from "./studied";
 import studyStyles from "@/components/flashcards/Study.module.css";
@@ -26,6 +34,9 @@ interface Props {
   /** Every subject, for moving files. */
   subjects: Subject[];
   initialDocs: FileDoc[];
+  /** The subject's linked notes. */
+  ideas: NoteSummary[];
+  /** Notes and highlights in its PDFs. */
   annotations: SubjectAnnotation[];
   /** Web clips filed under this subject (browser extension). */
   initialClips: Clip[];
@@ -36,23 +47,24 @@ interface Props {
   initialTab: SubjectTab;
 }
 
-export type SubjectTab = "cards" | "notes" | "clips" | "files";
+export type SubjectTab = "cards" | "ideas" | "notes" | "clips" | "files";
 
 /**
- * A subject's page: study its flashcards, review its notes and highlights and its web clips,
- * manage its files.
+ * A subject's page: study its flashcards, follow its linked notes, review the notes and
+ * highlights in its PDFs and its web clips, manage its files.
  */
 export function SubjectPage({
   subject,
   subjects,
   initialDocs,
+  ideas,
   annotations,
   initialClips,
   initialCards,
   autoStudy,
   initialTab,
 }: Props) {
-  const { now, addPdf, uploading, reload } = useShell();
+  const { now, addPdf, uploading, reload, writeNote } = useShell();
   const { docs, rename, move, remove } = useFiles(initialDocs, subject.id);
   const [clips, setClips] = useState(initialClips);
   const [studying, setStudying] = useState(false);
@@ -89,10 +101,16 @@ export function SubjectPage({
         }
       >
         {!studying && (
-          <Button onClick={() => addPdf(subject.id)} disabled={uploading}>
-            <PlusIcon />
-            {uploading ? "Opening…" : "Add PDF"}
-          </Button>
+          <>
+            <Button onClick={() => addPdf(subject.id)} disabled={uploading}>
+              <FileIcon />
+              {uploading ? "Opening…" : "Add PDF"}
+            </Button>
+            <Button variant="solid" onClick={() => writeNote({ subjectId: subject.id })}>
+              <PlusIcon />
+              New note
+            </Button>
+          </>
         )}
       </PageHeader>
       <div className={studyStyles.page}>
@@ -101,6 +119,10 @@ export function SubjectPage({
           <Tabs.List className={styles.tabList}>
             <Tabs.Tab value="cards" className={styles.tab}>
               Flashcards
+            </Tabs.Tab>
+            <Tabs.Tab value="ideas" className={styles.tab}>
+              Linked notes
+              <span className={styles.tabCount}>{ideas.length}</span>
             </Tabs.Tab>
             <Tabs.Tab value="notes" className={styles.tab}>
               Notes &amp; highlights
@@ -125,6 +147,16 @@ export function SubjectPage({
             autoStudy={autoStudy}
             onStudyingChange={onStudyingChange}
           />
+        </Tabs.Panel>
+
+        <Tabs.Panel value="ideas" className={styles.panel}>
+          {ideas.length === 0 ? (
+            <p className={studyStyles.muted}>
+              No linked notes yet. Write one idea at a time with <strong>New note</strong>.
+            </p>
+          ) : (
+            <NoteList notes={ideas} />
+          )}
         </Tabs.Panel>
 
         <Tabs.Panel value="notes" className={styles.panel}>

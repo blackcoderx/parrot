@@ -3,8 +3,8 @@
 ![app.png](app/public/parrot.png)
 
 A local-first study reader for PDFs: textbooks, lecture notes and research papers. Sort your files
-into subjects, read and highlight them, take notes, ask an AI about any passage or figure, and
-turn what you read into spaced-repetition flashcards. Everything runs on your own machine; fork it
+into subjects, read and highlight them, take notes and link the ideas in them, ask an AI about any
+passage or figure, and turn what you read into spaced-repetition flashcards. Everything runs on your own machine; fork it
 and go.
 
 ## Features
@@ -12,12 +12,12 @@ and go.
 ### Today and the sidebar
 
 - **Today**: a drawer of index cards, one for each school subject. The subject that needs you most
-  is at the front, with its files and one button to review what's due or keep reading. Click
-  another tab to pull that card forward.
-- **Sidebar**: search, flashcards, files, web clips and your subjects. Collapse it to an icon;
+  is at the front, with its trails of notes (or its files, until it has notes) and one button to
+  review what's due or keep reading. Click another tab to pull that card forward.
+- **Sidebar**: search, inbox, notes, flashcards, files, web clips and your subjects. Collapse it to an icon;
   hover the icon to peek at it, click to keep it open.
-- **Subjects**: each has its own page with tabs for its flashcards, its notes & highlights across
-  every file, its web clips and its files.
+- **Subjects**: each has its own page with tabs for its flashcards, its linked notes, its notes &
+  highlights across every file, its web clips and its files.
 - **Files**: every PDF, with search. Rename a file, move it to another subject, or remove it.
 - **Add PDF**: pick a PDF and choose the subject it belongs to.
 - **Deadlines**: the nearest one sits at the bottom of the sidebar. Click it for the **Deadlines**
@@ -40,10 +40,23 @@ and go.
   selected text, to a region with the **note pen**, or to the page itself with **New note**.
 - The note window opens large and centred; drag it by its header and resize it from the corner.
 
+### Linked notes (Zettelkasten)
+
+- A **linked note** is one idea in your own words, with a title that states it. Write one with
+  **New note** on Today, Notes or a subject's page. Markdown and LaTeX work.
+- **Link** it to other notes and say why they belong together; the link and the reason show on
+  both. **Continue** a note to build a trail of thought.
+- On the **Notes** page, following a link opens the next note beside the one you were reading.
+- The **Inbox** collects quick thoughts (notes saved without a title), the notes you write in PDFs,
+  and your web clips. Turn each into a linked note, or dismiss it; dismissing never deletes the
+  original.
+- A note made from a PDF or web clip links back to the exact spot, and one from a PDF can be made
+  into a flashcard.
+
 ### Search
 
-- **Ctrl/⌘+K** anywhere (or **Search** in the sidebar) searches every note, highlight and
-  web clip across all your files as you type. Partial words match ("vect" finds "vector"), and
+- **Ctrl/⌘+K** anywhere (or **Search** in the sidebar) searches every note, linked note,
+  highlight and web clip as you type. Partial words match ("vect" finds "vector"), and
   accents don't matter.
 - Narrow to notes, highlights or web clips, or to one subject. Each result shows the matching
   passage and where it's from.
@@ -128,8 +141,10 @@ Parrot keeps everything in an app-data folder in your home directory, never in t
 ```
 ~/.parrot/
   parrot.db      SQLite: documents, subjects, highlights & notes, chats, flashcards and
-                 reviews, focus sessions, deadlines, web clips, settings
+                 reviews, focus sessions, deadlines, web clips, linked notes, settings
   pdfs/          your uploaded PDFs, one file per document
+  backups/       a copy of parrot.db from before linked notes were added to it, if yours is
+                 from an older version
   config.json    optional API keys (see below)
 ```
 

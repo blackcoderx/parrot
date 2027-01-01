@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { getJson } from "@/components/api";
 import { DeadlinesDialog } from "@/components/deadlines/DeadlinesDialog";
@@ -10,10 +11,13 @@ import { SettingsDialog } from "@/components/settings/SettingsDialog";
 import { pickStudyNext } from "@/components/subjects/studied";
 import { useNow } from "@/components/timer/TimerProvider";
 import type { Deadline, SidebarData, Subject } from "@/types";
-import { ShellContext, UNSORTED, type ShellValue } from "./ShellContext";
+import { ShellContext, UNSORTED, type NoteRequest, type ShellValue } from "./ShellContext";
 import { Sidebar } from "./Sidebar";
 import { SubjectDialog } from "./SubjectDialog";
 import styles from "./Shell.module.css";
+
+// Markdown and maths rendering come with it, so it loads when first opened.
+const NoteDialog = dynamic(() => import("@/components/notes/NoteDialog"), { ssr: false });
 
 /**
  * The frame around every screen but the PDF reader: the sidebar, the page, and the windows that
@@ -77,6 +81,7 @@ export function Shell({ initial, children }: { initial: SidebarData; children: R
   // ---- Windows ----
   const [deadlinesOpen, setDeadlinesOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [writing, setWriting] = useState<NoteRequest | null>(null);
   const [editing, setEditing] = useState<{ subject: Subject | null } | null>(null);
 
   // ---- The card drawer's front card ----
@@ -108,6 +113,7 @@ export function Shell({ initial, children }: { initial: SidebarData; children: R
       inputRef.current?.click();
     },
     uploading,
+    writeNote: (request = {}) => setWriting(request),
     addSubject: () => setEditing({ subject: null }),
     renameSubject: (subject) => setEditing({ subject }),
     openDeadlines: () => setDeadlinesOpen(true),
@@ -145,6 +151,20 @@ export function Shell({ initial, children }: { initial: SidebarData; children: R
           else router.refresh(); // pages that show its name
         }}
       />
+      {writing && (
+        <NoteDialog
+          request={writing}
+          subjects={data.subjects}
+          onClose={() => setWriting(null)}
+          onSaved={(note) => {
+            setWriting(null);
+            reload();
+            if (writing.onSaved) writing.onSaved(note);
+            else if (!note.inbox) router.push(`/notes?open=${note.id}`);
+            router.refresh(); // pages that list notes
+          }}
+        />
+      )}
       <DeadlinesDialog open={deadlinesOpen} onOpenChange={setDeadlinesOpen} />
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
     </ShellContext.Provider>

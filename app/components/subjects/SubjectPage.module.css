@@ -18,6 +18,9 @@
   display: flex;
   gap: 4px;
   border-bottom: 1px solid var(--border);
+  /* On a phone the tabs slide sideways. */
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .tab {
@@ -30,6 +33,7 @@
   color: var(--muted);
   font-size: 13px;
   font-weight: 500;
+  white-space: nowrap;
   transition: color 0.12s ease;
 }
 
@@ -53,7 +57,7 @@
 /* The accent underline that slides to the selected tab. */
 .tabIndicator {
   position: absolute;
-  bottom: -1px;
+  bottom: 0;
   left: var(--active-tab-left);
   width: var(--active-tab-width);
   height: 2px;

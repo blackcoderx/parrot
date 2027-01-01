@@ -6,15 +6,16 @@ import {
   listSubjectDocuments,
   listSubjects,
 } from "@/lib/db";
+import { listNotes } from "@/lib/notes";
 import { SubjectPage, type SubjectTab } from "@/components/subjects/SubjectPage";
 
 // Cards, notes and files come straight from SQLite, so render per request.
 export const dynamic = "force-dynamic";
 
-const TABS: SubjectTab[] = ["cards", "notes", "clips", "files"];
+const TABS: SubjectTab[] = ["cards", "ideas", "notes", "clips", "files"];
 
 /**
- * One subject: its flashcards to study, every note and highlight, its web clips, and its files.
+ * One subject: its flashcards to study, its linked notes, every note and highlight in its PDFs, its web clips, and its files.
  * `?study=1` (Review cards on Today) starts a study session on arrival; `?tab=files` opens a tab.
  */
 export default async function Page({ params, searchParams }: PageProps<"/subjects/[id]">) {
@@ -38,6 +39,7 @@ export default async function Page({ params, searchParams }: PageProps<"/subject
       subject={subject}
       subjects={all.map(({ id, name, created_at }) => ({ id, name, created_at }))}
       initialDocs={docs}
+      ideas={listNotes({ subjectId: id })}
       annotations={listSubjectAnnotations(id)}
       initialClips={listClips({ subjectId: id })}
       initialCards={listStudyCards().filter((c) => c.subject_id === id)}

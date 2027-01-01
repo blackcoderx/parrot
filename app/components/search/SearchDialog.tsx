@@ -7,7 +7,7 @@ import { getJson } from "@/components/api";
 import { hostOf } from "@/components/clips/links";
 import { NoteIcon } from "@/components/reader/NoteIcon";
 import { Menu } from "@/components/ui/Menu";
-import { ChevronIcon } from "@/components/ui/icons";
+import { ChevronIcon, LinkIcon } from "@/components/ui/icons";
 import type { SearchKind, SearchResult, Subject } from "@/types";
 import { Snippet } from "./Snippet";
 import styles from "./SearchDialog.module.css";
@@ -37,8 +37,9 @@ const KINDS: { value: SearchKind | "all"; label: string }[] = [
   { value: "clip", label: "Web clips" },
 ];
 
-/** Where a result opens: the PDF at that note, or the clip on the Web clips page. */
+/** Where a result opens: the note, the PDF at that spot, or the clip on the Web clips page. */
 export function resultHref(r: SearchResult): string {
+  if (r.kind === "idea") return r.inbox ? "/inbox" : `/notes?open=${r.id}`;
   return r.kind === "clip"
     ? `/clips?clip=${r.id}`
     : `/read/${r.document_id}?page=${r.page}&note=${r.id}`;
@@ -230,9 +231,16 @@ function SearchBody({ onOpen }: { onOpen: (href: string) => void }) {
               <span className={styles.resultText}>
                 <Snippet text={r.snippet} />
                 <span className={styles.meta}>
-                  {r.kind === "clip"
-                    ? `${hostOf(r.url)} · ${r.page_title}`
-                    : `${r.document_title} · p. ${r.page}`}
+                  {r.kind === "idea"
+                    ? r.inbox
+                      ? "Inbox"
+                      : // The match may be the title itself; don't say it twice.
+                        r.snippet.replace(/[\u0001\u0002]/g, "") === r.title
+                        ? "Linked note"
+                        : r.title
+                    : r.kind === "clip"
+                      ? `${hostOf(r.url)} · ${r.page_title}`
+                      : `${r.document_title} · p. ${r.page}`}
                   {subjectName(r.subject_id) && ` · ${subjectName(r.subject_id)}`}
                 </span>
               </span>
@@ -261,7 +269,14 @@ function SearchBody({ onOpen }: { onOpen: (href: string) => void }) {
   );
 }
 
-function KindIcon({ kind }: { kind: SearchKind }) {
+function KindIcon({ kind }: { kind: SearchResult["kind"] }) {
+  if (kind === "idea") {
+    return (
+      <span className={styles.kind} data-kind="note" aria-label="Linked note">
+        <LinkIcon size={15} />
+      </span>
+    );
+  }
   if (kind === "note") {
     return (
       <span className={styles.kind} data-kind="note" aria-label="Note">

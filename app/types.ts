@@ -31,6 +31,8 @@ export interface Subject {
 /** A subject with how much is waiting in it and when it was last studied. */
 export interface SubjectSummary extends Subject {
   doc_count: number;
+  /** Linked notes (not quick thoughts). */
+  note_count: number;
   card_count: number;
   /** Cards due for review now. */
   due: number;
@@ -50,6 +52,9 @@ export interface SidebarData {
   due: number;
   files: number;
   clips: number;
+  /** Linked notes, and things waiting in the Inbox. */
+  notes: number;
+  inbox: number;
 }
 
 export interface Highlight {
@@ -184,7 +189,7 @@ export interface ClipMessage {
   content: string;
 }
 
-/** What a search result is: a PDF note, a plain highlight, or a web clip. */
+/** What a search looks through: notes (in PDFs and linked), plain highlights, or web clips. */
 export type SearchKind = "note" | "highlight" | "clip";
 
 /**
@@ -192,6 +197,15 @@ export type SearchKind = "note" | "highlight" | "clip";
  * \u0001 … \u0002 (rendered by components/search/Snippet.tsx).
  */
 export type SearchResult =
+  | {
+      /** A linked note, or a quick thought in the Inbox. */
+      kind: "idea";
+      id: string;
+      snippet: string;
+      subject_id: string | null;
+      title: string;
+      inbox: boolean;
+    }
   | {
       kind: "note" | "highlight";
       id: string;
@@ -209,3 +223,65 @@ export type SearchResult =
       url: string;
       page_title: string;
     };
+
+/** A linked note as it appears in lists: one idea, in the reader's own words. */
+export interface NoteSummary {
+  id: string;
+  title: string;
+  /** The start of its text. */
+  excerpt: string;
+  /** Null = Unsorted. */
+  subject_id: string | null;
+  /** The note it continues, if any. A note and everything that continues it make a trail. */
+  parent_id: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
+/** Another note, named from an open one. */
+export interface NoteRef {
+  id: string;
+  title: string;
+  subject_id: string | null;
+}
+
+/** Where a note came from. `href` is null once the PDF or clip has been deleted. */
+export interface NoteSource {
+  kind: "pdf" | "clip";
+  label: string;
+  href: string | null;
+  /** The PDF and page, while it's in the library (a flashcard can be made from the note). */
+  document_id: string | null;
+  page: number | null;
+}
+
+/** A linked note, opened. */
+export interface Note {
+  id: string;
+  title: string;
+  /** Markdown + LaTeX. */
+  body: string;
+  subject_id: string | null;
+  /** A quick thought still in the Inbox; its title may be empty. */
+  inbox: boolean;
+  source: NoteSource | null;
+  parent: NoteRef | null;
+  children: NoteRef[];
+  /** Linked notes, whichever end the link was made from, and why they're linked. */
+  links: (NoteRef & { why: string })[];
+  created_at: number;
+  updated_at: number;
+}
+
+/** Something to sort: a quick thought, a note written in a PDF, or a web clip. */
+export interface InboxItem {
+  kind: "thought" | "note" | "clip";
+  id: string;
+  /** What the reader wrote (Markdown); may be empty for a clip. */
+  text: string;
+  /** The passage it's about, if any. */
+  quote: string;
+  source: { label: string; href: string } | null;
+  subject_id: string | null;
+  created_at: number;
+}

@@ -1,4 +1,5 @@
 import { listDocuments } from "@/lib/db";
+import { listNotes } from "@/lib/notes";
 import { Today } from "@/components/today/Today";
 
 // The list comes straight from SQLite, so render per request rather than once at build.
@@ -13,5 +14,5 @@ export default function Page() {
     page_count,
     subject_id,
   }));
-  return <Today docs={docs} />;
+  return <Today docs={docs} notes={listNotes()} />;
 }

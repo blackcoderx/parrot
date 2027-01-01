@@ -2,7 +2,9 @@ import "server-only";
 
 import Database from "better-sqlite3";
 import { randomUUID } from "node:crypto";
-import { DB_PATH, ensureDirs } from "./paths";
+import fs from "node:fs";
+import path from "node:path";
+import { BACKUP_DIR, DB_PATH, ensureDirs } from "./paths";
 import { intervals, statusOf, type Srs } from "./srs";
 import type {
   CardSource,
@@ -46,6 +48,10 @@ function createDb(): Database.Database {
   const db = new Database(DB_PATH);
   db.pragma("journal_mode = WAL");
   db.pragma("foreign_keys = ON");
+  // Asked before anything is created: an older library is copied before notes are added to it.
+  const hasTable = (name: string) =>
+    !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name);
+  if (hasTable("documents") && !hasTable("notes")) backUp(db, "before-notes");
   db.exec(`
     CREATE TABLE IF NOT EXISTS documents (
       id         TEXT PRIMARY KEY,
@@ -206,6 +212,7 @@ function createDb(): Database.Database {
   db.exec("CREATE INDEX IF NOT EXISTS idx_flashcards_due ON flashcards(due)");
 
   createSearchIndex(db);
+  createNoteTables(db);
 
   // Threads orphaned by highlight deletes before deleteHighlight removed them too. Every
   // saved thread has an anchor, so an anchorless chat can never be reopened.
@@ -275,6 +282,102 @@ function createSearchIndex(db: Database.Database) {
       DELETE FROM search_index WHERE ref_id = OLD.id;
     END;
   `);
+}
+
+/**
+ * Copy the whole database to ~/.parrot/backups/parrot-<label>.db. Throws if it can't, so an
+ * upgrade never starts without its backup.
+ */
+function backUp(db: Database.Database, label: string) {
+  const target = path.join(BACKUP_DIR, `parrot-${label}.db`);
+  const partial = `${target}.${process.pid}`;
+  try {
+    fs.mkdirSync(BACKUP_DIR, { recursive: true });
+    fs.rmSync(partial, { force: true });
+    db.prepare("VACUUM INTO ?").run(partial);
+    if (!fs.existsSync(target)) fs.renameSync(partial, target);
+    // `next build` opens the database from several processes at once: one copy is enough.
+    else if (Date.now() - fs.statSync(target).mtimeMs < 60_000) fs.rmSync(partial);
+    // Upgraded before, then restored: keep the earlier copy and add this one.
+    else fs.renameSync(partial, path.join(BACKUP_DIR, `parrot-${label}-${Date.now()}.db`));
+  } catch (err) {
+    fs.rmSync(partial, { force: true });
+    throw new Error(
+      `Parrot couldn't back up your library to ${BACKUP_DIR}, so it hasn't been upgraded. ` +
+        "Nothing was changed. Check that there's free disk space, then start Parrot again.",
+      { cause: err },
+    );
+  }
+}
+
+/**
+ * Linked notes (queries in lib/notes.ts). Everything is in tables of its own, so a Parrot from
+ * before notes still opens the library and just doesn't see them.
+ */
+function createNoteTables(db: Database.Database) {
+  db.transaction(() => {
+    db.exec(`
+      -- One idea each, in the reader's own words. inbox = 1 is a quick thought not yet worked
+      -- into a note (its title may be empty). parent_id is the note it continues, making trails.
+      -- The source columns say where it came from; source_label outlives the PDF or clip.
+      CREATE TABLE IF NOT EXISTS notes (
+        id           TEXT PRIMARY KEY,
+        title        TEXT NOT NULL DEFAULT '',
+        body         TEXT NOT NULL DEFAULT '',
+        subject_id   TEXT REFERENCES subjects(id) ON DELETE SET NULL,
+        parent_id    TEXT REFERENCES notes(id) ON DELETE SET NULL,
+        inbox        INTEGER NOT NULL DEFAULT 0,
+        document_id  TEXT REFERENCES documents(id) ON DELETE SET NULL,
+        highlight_id TEXT REFERENCES highlights(id) ON DELETE SET NULL,
+        page         INTEGER,
+        clip_id      TEXT REFERENCES clips(id) ON DELETE SET NULL,
+        source_label TEXT,
+        created_at   INTEGER NOT NULL,
+        updated_at   INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_notes_subject ON notes(subject_id);
+      CREATE INDEX IF NOT EXISTS idx_notes_parent ON notes(parent_id);
+      CREATE INDEX IF NOT EXISTS idx_notes_document ON notes(document_id);
+      CREATE INDEX IF NOT EXISTS idx_notes_highlight ON notes(highlight_id);
+      CREATE INDEX IF NOT EXISTS idx_notes_clip ON notes(clip_id);
+
+      -- Two notes that belong together, and why. Shown from both ends; one row per pair.
+      CREATE TABLE IF NOT EXISTS note_links (
+        from_id    TEXT NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+        to_id      TEXT NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+        why        TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (from_id, to_id),
+        CHECK (from_id <> to_id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_note_links_to ON note_links(to_id);
+
+      -- PDF notes (kind 'note', a highlight id) and web clips (kind 'clip') that have been dealt
+      -- with: turned into a note, or dismissed. Every other one is in the Inbox.
+      CREATE TABLE IF NOT EXISTS inbox_dismissed (
+        kind         TEXT NOT NULL,
+        ref_id       TEXT NOT NULL,
+        dismissed_at INTEGER NOT NULL,
+        PRIMARY KEY (kind, ref_id)
+      );
+
+      -- Kept apart from search_index, whose kinds an older Parrot expects to know.
+      CREATE VIRTUAL TABLE IF NOT EXISTS note_index USING fts5(
+        ref_id UNINDEXED, title, body,
+        tokenize = 'unicode61 remove_diacritics 2', prefix = '2 3'
+      );
+      CREATE TRIGGER IF NOT EXISTS note_index_insert AFTER INSERT ON notes BEGIN
+        INSERT INTO note_index (ref_id, title, body) VALUES (NEW.id, NEW.title, NEW.body);
+      END;
+      CREATE TRIGGER IF NOT EXISTS note_index_update AFTER UPDATE OF title, body ON notes BEGIN
+        DELETE FROM note_index WHERE ref_id = OLD.id;
+        INSERT INTO note_index (ref_id, title, body) VALUES (NEW.id, NEW.title, NEW.body);
+      END;
+      CREATE TRIGGER IF NOT EXISTS note_index_delete AFTER DELETE ON notes BEGIN
+        DELETE FROM note_index WHERE ref_id = OLD.id;
+      END;
+    `);
+  }).immediate();
 }
 
 export const db: Database.Database = globalForDb.parrotDb ?? createDb();
@@ -365,6 +468,7 @@ export function listSubjects(now = Date.now()): SubjectSummary[] {
     .prepare(
       `SELECT s.*,
               (SELECT COUNT(*) FROM documents d WHERE d.subject_id = s.id) AS doc_count,
+              (SELECT COUNT(*) FROM notes n WHERE n.subject_id = s.id AND n.inbox = 0) AS note_count,
               (SELECT COUNT(*) FROM flashcards f JOIN documents d ON d.id = f.document_id
                 WHERE d.subject_id = s.id) AS card_count,
               (SELECT COUNT(*) FROM flashcards f JOIN documents d ON d.id = f.document_id
@@ -415,7 +519,7 @@ export function renameSubject(id: string, name: string): Subject | undefined {
     | undefined;
 }
 
-/** Delete a subject; its documents become Unsorted (the FK is ON DELETE SET NULL). */
+/** Delete a subject; its documents, clips and notes become Unsorted (the FK is ON DELETE SET NULL). */
 export function deleteSubject(id: string): void {
   db.prepare("DELETE FROM subjects WHERE id = ?").run(id);
 }
@@ -509,13 +613,26 @@ export function countDueFlashcards(now = Date.now()): number {
   return row.n;
 }
 
+/** SQL tests for what's waiting in the Inbox: a PDF note (`h`) or web clip (`c`) not dealt with. */
+export const WAITING = {
+  note: `COALESCE(h.note, '') <> '' AND NOT EXISTS
+           (SELECT 1 FROM inbox_dismissed x WHERE x.kind = 'note' AND x.ref_id = h.id)`,
+  clip: `NOT EXISTS
+           (SELECT 1 FROM inbox_dismissed x WHERE x.kind = 'clip' AND x.ref_id = c.id)`,
+};
+
 /** The sidebar's subjects, deadlines and counts. */
 export function sidebarData(): SidebarData {
   const counts = db
     .prepare(
-      `SELECT (SELECT COUNT(*) FROM documents) AS files, (SELECT COUNT(*) FROM clips) AS clips`,
+      `SELECT (SELECT COUNT(*) FROM documents) AS files,
+              (SELECT COUNT(*) FROM clips) AS clips,
+              (SELECT COUNT(*) FROM notes WHERE inbox = 0) AS notes,
+              (SELECT COUNT(*) FROM notes WHERE inbox = 1)
+                + (SELECT COUNT(*) FROM highlights h WHERE ${WAITING.note})
+                + (SELECT COUNT(*) FROM clips c WHERE ${WAITING.clip}) AS inbox`,
     )
-    .get() as { files: number; clips: number };
+    .get() as Pick<SidebarData, "files" | "clips" | "notes" | "inbox">;
   return {
     subjects: listSubjects(),
     deadlines: listDeadlines(),
@@ -935,9 +1052,31 @@ function ftsQuery(text: string): string | null {
   return terms.length ? terms.map((t) => `"${t}"*`).join(" ") : null;
 }
 
+/** Linked notes matching an FTS5 query, best first; a match in the title counts for more. */
+function searchIdeas(query: string, subject: string | null | undefined, limit: number) {
+  const rows = db
+    .prepare(
+      `SELECT n.id, n.title, n.inbox, n.subject_id,
+              snippet(note_index, -1, char(1), char(2), '…', 24) AS snippet
+         FROM note_index i
+         JOIN notes n ON n.id = i.ref_id
+        WHERE note_index MATCH @query ${subject === undefined ? "" : "AND n.subject_id IS @subject"}
+        ORDER BY bm25(note_index, 0, 2.0, 1.0)
+        LIMIT @limit`,
+    )
+    .all({ query, subject: subject ?? null, limit }) as {
+    id: string;
+    title: string;
+    inbox: number;
+    subject_id: string | null;
+    snippet: string;
+  }[];
+  return rows.map((r): SearchResult => ({ kind: "idea", ...r, inbox: r.inbox === 1 }));
+}
+
 /**
- * Notes, highlights and web clips matching `text`, best first. `subject` narrows to one
- * subject (null = Unsorted); `kind` to one kind.
+ * Notes, highlights and web clips matching `text`, best first, after any linked notes. `subject`
+ * narrows to one subject (null = Unsorted); `kind` to one kind ("note" is both sorts of note).
  */
 export function search(
   text: string,
@@ -945,6 +1084,11 @@ export function search(
 ): SearchResult[] {
   const query = ftsQuery(text);
   if (!query) return [];
+  const limit = options.limit ?? 50;
+  const ideas =
+    options.kind === undefined || options.kind === "note"
+      ? searchIdeas(query, options.subject, Math.ceil(limit / 2))
+      : [];
   const where = ["search_index MATCH @query"];
   if (options.kind) where.push("s.kind = @kind");
   if (options.subject !== undefined) {
@@ -970,11 +1114,11 @@ export function search(
       query,
       kind: options.kind ?? null,
       subject: options.subject ?? null,
-      limit: options.limit ?? 50,
+      limit: limit - ideas.length,
     }) as (SearchResult & Record<string, unknown>)[];
 
   // Keep each result to its own kind's fields (the LEFT JOINs fill the others with nulls).
-  return rows.map((r): SearchResult =>
+  const rest = rows.map((r): SearchResult =>
     r.kind === "clip"
       ? {
           kind: "clip",
@@ -985,7 +1129,7 @@ export function search(
           page_title: r.page_title as string,
         }
       : {
-          kind: r.kind,
+          kind: r.kind as "note" | "highlight",
           id: r.id,
           snippet: r.snippet,
           subject_id: r.subject_id,
@@ -994,4 +1138,5 @@ export function search(
           page: r.page as number,
         },
   );
+  return [...ideas, ...rest];
 }

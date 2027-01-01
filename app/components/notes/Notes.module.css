@@ -1,0 +1,542 @@
+/* Linked notes and the Inbox. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px var(--gutter) 60px var(--page-pad);
+}
+
+.empty,
+.context {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.error {
+  font-size: 13px;
+  color: #dc2626;
+}
+
+.prose {
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.prose > * + * {
+  margin-top: 0.7em;
+}
+
+.prose :is(ul, ol) {
+  padding-left: 1.3em;
+}
+
+.prose a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.prose :global(.katex-display) {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.quote {
+  max-height: 120px;
+  padding: 2px 0 2px 10px;
+  overflow-y: auto;
+  border-left: 2px solid var(--accent);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  scrollbar-width: none;
+}
+
+.quote::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---- The list: trails, with what continues a note indented under it ---- */
+
+.filter {
+  width: min(280px, 100%);
+}
+
+.list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  margin: 0 -8px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 36px;
+  padding: 6px 8px 6px calc(8px + var(--depth) * 20px);
+  border-radius: 6px;
+  font-size: 14px;
+  transition: background 0.12s ease;
+}
+
+.row:hover {
+  background: var(--surface);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.rowTitle {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+  font-weight: 550;
+}
+
+.row[data-depth] {
+  min-height: 30px;
+  padding-block: 4px;
+}
+
+.row[data-depth] .rowTitle {
+  font-weight: 400;
+  color: color-mix(in srgb, var(--foreground) 78%, var(--background));
+}
+
+.rowMeta {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---- Open notes, side by side. Up to three fit; earlier ones fold into spines, and in a
+   narrow space only the last is shown, with the one before it as a spine. ---- */
+
+.tray {
+  container-type: inline-size;
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 0 var(--gutter) var(--gutter) var(--page-pad);
+}
+
+/* Starts under the page title, like any page, but runs on to the window's edge: the usual width
+   cap is for one column, and here every note is one. */
+.tray.tray {
+  width: auto;
+  max-width: none;
+  margin-left: max(0px, (100% - 1080px) / 2);
+  margin-right: 0;
+}
+
+.slot {
+  min-width: 0;
+  display: flex;
+}
+
+.slot:nth-last-child(-n + 3) {
+  flex: 1 1 0;
+  max-width: 720px;
+}
+
+.slot:nth-last-child(-n + 3) > .spine,
+.slot:nth-last-child(n + 4) > .pane {
+  display: none;
+}
+
+.spine {
+  display: flex;
+  justify-content: center;
+  width: 36px;
+  padding: 14px 0;
+  border: none;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  transition: color 0.12s ease;
+}
+
+.spine:hover {
+  color: var(--accent);
+}
+
+.spine span {
+  max-height: 60vh;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+}
+
+.spine:focus-visible,
+.linkMain:focus-visible,
+.choice:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.pane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 8px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+@container (max-width: 959px) {
+  .slot:nth-last-child(3) {
+    flex: none;
+  }
+  .slot:nth-last-child(3) > .spine {
+    display: flex;
+  }
+  .slot:nth-last-child(3) > .pane {
+    display: none;
+  }
+}
+
+.paneHead {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 10px;
+}
+
+.paneSubject {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.paneBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 0 10px 12px;
+}
+
+.paneBody > .prose {
+  width: 100%;
+}
+
+.paneTitle {
+  font-size: 19px;
+  line-height: 1.25;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.source span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+a.source:hover,
+.context a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+/* The notes around it. */
+.around {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.around h3 {
+  padding: 0 10px 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.around ul {
+  list-style: none;
+}
+
+.link {
+  position: relative;
+  border-radius: 6px;
+  transition: background 0.12s ease;
+}
+
+.link:hover {
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+.link[data-open] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.linkMain {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--foreground);
+  text-align: left;
+}
+
+.linkMain > svg {
+  color: var(--muted);
+}
+
+.linkText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.linkTitle {
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 550;
+}
+
+.linkWhy {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+/* The pencil takes the arrow's place on hover or keyboard focus. */
+.linkEdit {
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  translate: 0 -50%;
+  opacity: 0;
+}
+
+.link:hover .linkEdit,
+.link:focus-within .linkEdit {
+  opacity: 1;
+}
+
+.link:has(.linkEdit):hover .linkMain > svg,
+.link:has(.linkEdit):focus-within .linkMain > svg {
+  visibility: hidden;
+}
+
+@media (hover: none) {
+  .linkEdit {
+    opacity: 1;
+  }
+  .link:has(.linkEdit) .linkMain > svg {
+    visibility: hidden;
+  }
+}
+
+.aroundActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+/* One note at a time (last, so it overrides the sizes above). */
+@container (max-width: 619px) {
+  .slot:nth-last-child(n + 3) {
+    display: none;
+  }
+  .slot:nth-last-child(2) > .pane {
+    display: none;
+  }
+  .slot:nth-last-child(2) {
+    flex: none;
+  }
+  .slot:nth-last-child(2) > .spine {
+    display: flex;
+  }
+}
+
+/* ---- The writing, linking and flashcard windows ---- */
+
+.writer {
+  width: 560px;
+}
+
+.linker {
+  width: 440px;
+}
+
+.form {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 16px 16px;
+}
+
+.titleInput {
+  field-sizing: content;
+  flex-shrink: 0;
+  max-height: 120px;
+  padding: 4px 0;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.bodyInput,
+.answerInput {
+  min-height: 200px;
+  max-height: 45vh;
+  padding: 10px 12px;
+  overflow-y: auto;
+  border: none;
+  border-radius: var(--radius);
+  outline: none;
+  resize: none;
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.answerInput {
+  min-height: 130px;
+}
+
+:is(.titleInput, .bodyInput)::placeholder {
+  color: var(--muted);
+}
+
+.bodyInput:focus,
+.answerInput:focus {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.picker {
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.picker span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.picked {
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.choices {
+  list-style: none;
+  max-height: min(320px, 45vh);
+  margin: 0 -8px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.choices::-webkit-scrollbar {
+  display: none;
+}
+
+.choice {
+  width: 100%;
+  padding: 7px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.choice:hover {
+  background: var(--surface);
+}
+
+/* ---- Inbox ---- */
+
+.inbox {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 720px;
+}
+
+.inboxItem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.inboxActions {
+  display: flex;
+  gap: 4px;
+}
+
+.sorted {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.sorted a {
+  color: var(--accent);
+  text-decoration: underline;
+}

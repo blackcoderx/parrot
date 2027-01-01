@@ -4,15 +4,17 @@ import Link from "next/link";
 import { formatLongDay, localDay } from "@/components/deadlines/dates";
 import { progress } from "@/components/files/FileRow";
 import type { FileDoc } from "@/components/files/useFiles";
+import { trailStarts } from "@/components/notes/trails";
+import Markdown from "@/components/reader/Markdown";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { UNSORTED, useShell } from "@/components/shell/ShellContext";
 import { formatStudied } from "@/components/subjects/studied";
 import { Button, buttonClass } from "@/components/ui/Button";
-import { ArrowIcon, PlusIcon } from "@/components/ui/icons";
-import type { SubjectSummary } from "@/types";
+import { ArrowIcon, FileIcon, PlusIcon } from "@/components/ui/icons";
+import type { NoteSummary, SubjectSummary } from "@/types";
 import styles from "./Today.module.css";
 
-/** Rows shown on the front card before "All n files". */
+/** Rows shown on the front card before "All n files" (or notes). */
 const MAX_ROWS = 6;
 /** With more cards than this, they sit closer together. */
 const ROOMY = 6;
@@ -20,9 +22,10 @@ const ROOMY = 6;
 interface Card {
   id: string;
   name: string;
-  /** Null for the files that have no subject. */
+  /** Null for the files and notes that have no subject. */
   subject: SubjectSummary | null;
   files: FileDoc[];
+  notes: NoteSummary[];
 }
 
 /**
@@ -30,8 +33,8 @@ interface Card {
  * needs studying most starts in front (`front` in Shell); clicking a tab, or a subject in the
  * sidebar, pulls that card forward.
  */
-export function Today({ docs }: { docs: FileDoc[] }) {
-  const { subjects, now, front, showSubject, addPdf, uploading } = useShell();
+export function Today({ docs, notes }: { docs: FileDoc[]; notes: NoteSummary[] }) {
+  const { subjects, now, front, showSubject, addPdf, uploading, writeNote } = useShell();
 
   // Back to front, so the drawer reads upwards in the sidebar's order.
   const cards: Card[] = [...subjects]
@@ -41,10 +44,13 @@ export function Today({ docs }: { docs: FileDoc[] }) {
       name: s.name,
       subject: s,
       files: docs.filter((d) => d.subject_id === s.id),
+      notes: notes.filter((n) => n.subject_id === s.id),
     }));
-  const unsorted = docs.filter((d) => !subjects.some((s) => s.id === d.subject_id));
-  if (unsorted.length > 0 || cards.length === 0) {
-    cards.unshift({ id: UNSORTED, name: "Unsorted", subject: null, files: unsorted });
+  const noSubject = (x: { subject_id: string | null }) =>
+    !subjects.some((s) => s.id === x.subject_id);
+  const unsorted = { files: docs.filter(noSubject), notes: notes.filter(noSubject) };
+  if (unsorted.files.length + unsorted.notes.length > 0 || cards.length === 0) {
+    cards.unshift({ id: UNSORTED, name: "Unsorted", subject: null, ...unsorted });
   }
 
   const pulled = cards.find((c) => c.id === front) ?? cards[cards.length - 1];
@@ -53,9 +59,16 @@ export function Today({ docs }: { docs: FileDoc[] }) {
   return (
     <>
       <PageHeader title={formatLongDay(localDay(now))}>
-        <Button variant="solid" onClick={() => addPdf()} disabled={uploading}>
-          <PlusIcon />
+        <Button onClick={() => addPdf()} disabled={uploading}>
+          <FileIcon />
           {uploading ? "Opening…" : "Add PDF"}
+        </Button>
+        <Button
+          variant="solid"
+          onClick={() => writeNote({ subjectId: pulled.subject?.id ?? null })}
+        >
+          <PlusIcon />
+          New note
         </Button>
       </PageHeader>
 
@@ -101,25 +114,30 @@ export function Today({ docs }: { docs: FileDoc[] }) {
   );
 }
 
-function tabCount({ subject, files }: Card): string {
+function tabCount({ subject, files, notes }: Card): string {
   if (subject && subject.due > 0) return `${subject.due} due`;
+  if (notes.length > 0) return plural(notes.length, "note");
   return files.length > 0 ? plural(files.length, "file") : "";
 }
 
-/** The card in front, opened out: what's waiting, one thing to do next, and its files. */
+/**
+ * The card in front, opened out: what's waiting, one thing to do next, and its trails of notes
+ * (its files, until it has any notes).
+ */
 function Front({ card, z }: { card: Card; z: number }) {
   const { now, files, subjects, addPdf, addSubject, uploading } = useShell();
-  const { subject: s, files: docs } = card;
+  const { subject: s, files: docs, notes } = card;
+  const trails = trailStarts(notes);
   const onCard = (look: "main" | "quiet") =>
     buttonClass({}, look === "main" ? styles.mainAction : styles.quietAction);
 
-  if (!s && docs.length === 0) {
+  if (!s && docs.length + notes.length === 0) {
     return (
       <div className={styles.front} style={{ zIndex: z }}>
         <div className={styles.head}>
           <div className={styles.heading}>
             <h2>Add your first PDF</h2>
-            <p>Each subject you study gets a card in this drawer, with its files on the front.</p>
+            <p>Each subject you study gets a card in this drawer, with its notes and files.</p>
           </div>
           <div className={styles.actions}>
             <Button
@@ -143,13 +161,22 @@ function Front({ card, z }: { card: Card; z: number }) {
   const newCards = s ? s.study_count - s.due : 0;
   const meta = s
     ? [
+        notes.length > 0 &&
+          `${plural(notes.length, "note")} in ${plural(trails.length, "trail")}`,
         plural(s.doc_count, "file"),
         s.card_count > 0 && plural(s.card_count, "card"),
         s.last_studied === null
           ? "Not studied yet"
           : `Last studied ${formatStudied(s.last_studied, now)}`,
       ]
-    : [`${plural(docs.length, "file")} with no subject yet`];
+    : [
+        `${[
+          notes.length > 0 && plural(notes.length, "note"),
+          docs.length > 0 && plural(docs.length, "file"),
+        ]
+          .filter(Boolean)
+          .join(" and ")} with no subject yet`,
+      ];
 
   return (
     <div className={styles.front} style={{ zIndex: z }}>
@@ -186,7 +213,35 @@ function Front({ card, z }: { card: Card; z: number }) {
         </div>
       </div>
 
-      {docs.length > 0 ? (
+      {trails.length > 0 ? (
+        <ul className={styles.rows}>
+          {trails.slice(0, MAX_ROWS).map(({ note, count }) => (
+            <li key={note.id}>
+              <Link href={`/notes?open=${note.id}`} className={styles.row}>
+                <span className={styles.rowTitle}>
+                  <Markdown inline>{note.title}</Markdown>
+                </span>
+                <span className={styles.rowMeta}>{plural(count, "note")}</span>
+                <ArrowIcon />
+              </Link>
+            </li>
+          ))}
+          {trails.length > MAX_ROWS && (
+            <li>
+              <Link href={s ? `/subjects/${s.id}?tab=ideas` : "/notes"} className={styles.row}>
+                <span className={styles.rowMeta}>All {trails.length} trails</span>
+              </Link>
+            </li>
+          )}
+          {docs.length > 0 && (
+            <li>
+              <Link href={s ? `/subjects/${s.id}?tab=files` : "/files"} className={styles.row}>
+                <span className={styles.rowMeta}>{plural(docs.length, "file")}</span>
+              </Link>
+            </li>
+          )}
+        </ul>
+      ) : docs.length > 0 ? (
         <ul className={styles.rows}>
           {docs.slice(0, MAX_ROWS).map((d) => (
             <li key={d.id}>

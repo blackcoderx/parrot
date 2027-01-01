@@ -91,6 +91,24 @@ export const CalendarIcon = icon(
   </>,
 );
 
+export const InboxIcon = icon(
+  <>
+    <path d="M4 13l2.5-8h11L20 13v6H4z" />
+    <path d="M4 13h5l1 2.5h4l1-2.5h5" />
+  </>,
+);
+
+export const NoteIcon = icon(
+  <>
+    <path d="M5 4h14v10.5L13.5 20H5z" />
+    <path d="M13.5 20v-5.5H19M8.5 8.5h7M8.5 12h4" />
+  </>,
+);
+
+export const LinkIcon = icon(
+  <path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1" />,
+);
+
 export const PlusIcon = icon(<path d="M12 5v14M5 12h14" />);
 export const ArrowIcon = icon(<path d="M5 12h14M13 6l6 6-6 6" />);
 export const ChevronIcon = icon(<path d="M6 9.5l6 6 6-6" />);

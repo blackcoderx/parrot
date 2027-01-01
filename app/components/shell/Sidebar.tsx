@@ -14,6 +14,8 @@ import {
   ClipIcon,
   DotsIcon,
   FileIcon,
+  InboxIcon,
+  NoteIcon,
   PanelIcon,
   PlusIcon,
   SearchIcon,
@@ -206,6 +208,8 @@ export function Sidebar() {
         <div className={styles.scroll}>
           <div className={styles.group}>
             {item("/", <TodayIcon size={16} />, "Today")}
+            {item("/inbox", <InboxIcon size={16} />, "Inbox", String(shell.inbox || ""))}
+            {item("/notes", <NoteIcon size={16} />, "Notes", String(shell.notes || ""))}
             {item(
               "/flashcards",
               <CardsIcon size={16} />,
@@ -324,9 +328,9 @@ function SubjectItem({
         title={`Remove “${s.name}”?`}
         onConfirm={remove}
       >
-        {s.doc_count === 0
-          ? "It has no files."
-          : `Its ${s.doc_count === 1 ? "file stays" : `${s.doc_count} files stay`} in your library as Unsorted, with every note and flashcard.`}
+        {s.doc_count + s.note_count === 0
+          ? "It has no files or notes."
+          : "Its files and notes stay in your library as Unsorted, with every highlight and flashcard."}
       </ConfirmDialog>
     </div>
   );
