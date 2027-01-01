@@ -407,35 +407,19 @@
   color: var(--muted);
 }
 
-/* A tiny page of the tear-off calendar. */
+/* The days left, or the date: just the number on a quiet square. */
 .leaf {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  width: 22px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
   height: 24px;
-  overflow: hidden;
-  border: 1px solid var(--accent);
-  border-radius: 5px;
-  background: var(--background);
-  text-align: center;
-}
-
-.leaf span:first-child {
-  flex: none;
-  height: 5px;
-  background: var(--accent);
-}
-
-.leaf span:last-child {
+  padding: 0 5px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
   font-size: 12px;
-  font-weight: 700;
-  line-height: 17px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-}
-
-.leaf[data-long] span:last-child {
-  font-size: 9px;
 }
 
 .accountText {

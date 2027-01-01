@@ -63,9 +63,8 @@ export function AccountMenu({
           className={styles.account}
           aria-label={`${next ? `${next.title}, ${left}. ` : "No deadlines. "}Deadlines, timer, theme and settings`}
         >
-          <span className={styles.leaf} data-long={(days ?? 0) > 99 || undefined} aria-hidden>
-            <span />
-            <span suppressHydrationWarning>{days ?? new Date(now).getDate()}</span>
+          <span className={styles.leaf} aria-hidden suppressHydrationWarning>
+            {days ?? new Date(now).getDate()}
           </span>
           <span className={styles.accountText}>
             <span className={styles.accountTitle}>{next ? next.title : "No deadlines"}</span>
