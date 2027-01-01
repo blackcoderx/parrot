@@ -26,6 +26,7 @@ export default function MarkdownField({
   placeholder = "",
   label,
   links,
+  autoFocus = false,
   className,
 }: {
   ref?: React.Ref<MarkdownFieldHandle>;
@@ -35,11 +36,13 @@ export default function MarkdownField({
   label: string;
   /** Typing `[[` links other notes. */
   links?: NoteLinking;
+  /** Start with the cursor at the end of the text, without scrolling to it. */
+  autoFocus?: boolean;
   className?: string;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView>(null);
-  const [initial] = useState({ defaultValue, placeholder, label });
+  const [initial] = useState({ defaultValue, placeholder, label, autoFocus });
   const changed = useEffectEvent(onChange);
   const linking = useEffectEvent(() => links);
 
@@ -51,6 +54,7 @@ export default function MarkdownField({
       parent: host,
       state: EditorState.create({
         doc: initial.defaultValue,
+        selection: { anchor: initial.autoFocus ? initial.defaultValue.length : 0 },
         extensions: [
           history(),
           drawSelection(),
@@ -75,6 +79,7 @@ export default function MarkdownField({
       }),
     });
     viewRef.current = view;
+    if (initial.autoFocus) view.focus();
     return () => view.destroy();
   }, [initial]);
 

@@ -52,7 +52,7 @@ export function FullNote({
   const [title, setTitle] = useState("");
   const [subjectId, setSubjectId] = useState<string | null>(null);
   // The editor keeps its own text, so loading another copy means a new editor.
-  const [text, setText] = useState({ version: 0, body: "" });
+  const [text, setText] = useState({ version: 0, body: "", focus: false });
   const bodyRef = useRef("");
   const fieldRef = useRef<MarkdownFieldHandle>(null);
   const status = useSaveStatus(id);
@@ -65,7 +65,9 @@ export function FullNote({
     setSubjectId(fresh.subject_id);
     if (!note || bodyRef.current.trim() !== fresh.body.trim()) {
       bodyRef.current = fresh.body;
-      setText((prev) => ({ version: prev.version + 1, body: fresh.body }));
+      // Ready to write in when it opens; after that, only if it was being written in.
+      const focus = !note || !!document.activeElement?.closest(".cm-editor");
+      setText((prev) => ({ version: prev.version + 1, body: fresh.body, focus }));
     }
   });
 
@@ -170,6 +172,7 @@ export function FullNote({
               ref={fieldRef}
               className={styles.sheetBody}
               defaultValue={text.body}
+              autoFocus={text.focus}
               onChange={onBody}
               placeholder="Explain it in your own words. Markdown and LaTeX work: $x^2$. Type [[ to link a note."
               label="Text"

@@ -23,6 +23,9 @@ type Reveal = EditorSelection | null;
 
 interface Preview {
   reveal: Reveal;
+  focused: boolean;
+  /** Nothing typed or moved since it opened: the cursor is only waiting, so no source shows yet. */
+  untouched: boolean;
   /** The mouse is down: hold still, so text doesn't shift under it mid-click. */
   pressed: boolean;
   decorations: DecorationSet;
@@ -47,7 +50,7 @@ const SPANS: Record<string, Decoration> = {
 /** Only these open from a note. */
 const SAFE_LINK = /^(https?:\/\/|mailto:)/i;
 
-function build(state: EditorState, reveal: Reveal): Omit<Preview, "reveal" | "pressed"> {
+function build(state: EditorState, reveal: Reveal): Pick<Preview, "decorations" | "atomic"> {
   const { doc } = state;
   const ranges: Range<Decoration>[] = [];
   const atomic: Range<Decoration>[] = [];
@@ -248,27 +251,34 @@ function build(state: EditorState, reveal: Reveal): Omit<Preview, "reveal" | "pr
 }
 
 const preview = StateField.define<Preview>({
-  create: (state) => ({ reveal: null, pressed: false, ...build(state, null) }),
+  create: (state) => ({
+    reveal: null,
+    focused: false,
+    untouched: true,
+    pressed: false,
+    ...build(state, null),
+  }),
   update(value, tr) {
-    let { reveal, pressed } = value;
-    let focused = reveal !== null;
+    let { focused, pressed } = value;
+    let untouched = value.untouched && !tr.docChanged && !tr.selection;
     for (const e of tr.effects) {
       if (e.is(setFocus)) focused = e.value;
       if (e.is(setPressed)) {
         pressed = e.value.pressed;
+        untouched = false;
         if (!pressed) focused = e.value.focused;
       }
     }
-    if (pressed && !tr.docChanged) return { ...value, pressed };
-    reveal = focused ? tr.state.selection : null;
+    if (pressed && !tr.docChanged) return { ...value, focused, untouched, pressed };
+    const reveal = focused && !untouched ? tr.state.selection : null;
     if (
       tr.docChanged ||
       syntaxTree(tr.startState) !== syntaxTree(tr.state) ||
       (reveal === null ? value.reveal !== null : !value.reveal?.eq(reveal))
     ) {
-      return { reveal, pressed, ...build(tr.state, reveal) };
+      return { reveal, focused, untouched, pressed, ...build(tr.state, reveal) };
     }
-    return { ...value, reveal, pressed };
+    return { ...value, reveal, focused, untouched, pressed };
   },
   provide: (field) => [
     EditorView.decorations.from(field, (v) => v.decorations),
