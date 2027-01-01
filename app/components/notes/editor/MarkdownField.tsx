@@ -1,0 +1,75 @@
+"use client";
+
+import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from "react";
+import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { EditorState } from "@codemirror/state";
+import { EditorView, drawSelection, keymap, placeholder as placeholderText } from "@codemirror/view";
+import { livePreview } from "./livePreview";
+import { mathSyntax } from "./math";
+import styles from "./Editor.module.css";
+
+export interface MarkdownFieldHandle {
+  focus: () => void;
+}
+
+/**
+ * A box for writing Markdown + LaTeX that formats as you type (see livePreview.ts); the text stays
+ * plain Markdown. It keeps its own text after `defaultValue`: to load something else, give it a
+ * new `key`. Import it lazily, as it brings CodeMirror with it.
+ */
+export default function MarkdownField({
+  ref,
+  defaultValue,
+  onChange,
+  placeholder = "",
+  label,
+  className,
+}: {
+  ref?: React.Ref<MarkdownFieldHandle>;
+  defaultValue: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  label: string;
+  className?: string;
+}) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<EditorView>(null);
+  const [initial] = useState({ defaultValue, placeholder, label });
+  const changed = useEffectEvent(onChange);
+
+  useEffect(() => {
+    const view = new EditorView({
+      parent: hostRef.current!,
+      state: EditorState.create({
+        doc: initial.defaultValue,
+        extensions: [
+          history(),
+          drawSelection(),
+          EditorState.allowMultipleSelections.of(false),
+          EditorView.lineWrapping,
+          markdown({ base: markdownLanguage, extensions: [mathSyntax], completeHTMLTags: false }),
+          // Ctrl/⌘+Enter belongs to the window around it (Save).
+          keymap.of([...defaultKeymap.filter((k) => k.key !== "Mod-Enter"), ...historyKeymap]),
+          livePreview,
+          placeholderText(initial.placeholder),
+          EditorView.contentAttributes.of({
+            "aria-label": initial.label,
+            spellcheck: "true",
+            autocorrect: "on",
+            autocapitalize: "sentences",
+          }),
+          EditorView.updateListener.of((update) => {
+            if (update.docChanged) changed(update.state.doc.toString());
+          }),
+        ],
+      }),
+    });
+    viewRef.current = view;
+    return () => view.destroy();
+  }, [initial]);
+
+  useImperativeHandle(ref, () => ({ focus: () => viewRef.current?.focus() }), []);
+
+  return <div ref={hostRef} className={`${styles.field} ${className ?? ""}`} />;
+}

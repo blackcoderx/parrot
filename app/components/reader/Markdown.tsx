@@ -94,15 +94,42 @@ const INLINE_COMPONENTS = {
   pre: Span,
 };
 
-/** Markdown + LaTeX. `inline` renders a single line, for previews. */
-function Markdown({ children, inline = false }: { children: string; inline?: boolean }) {
+/** A list item, then a line that is neither another item nor indented under this one. */
+const AFTER_LIST = /^([ \t]*(?:[-*+]|\d+[.)])[ \t].*)\n(?=\S)(?![-*+][ \t]|\d+[.)][ \t])/gm;
+
+/**
+ * Show each line where the note editor does: on a line of its own (two trailing spaces are a
+ * break), and outside the list it follows, which Markdown would otherwise run it into.
+ */
+function keepLines(src: string): string {
+  const parts = src.split(/(```[\s\S]*?```)/g);
+  return parts
+    .map((seg, i) =>
+      i % 2 === 1 ? seg : seg.replace(AFTER_LIST, "$1\n\n").replace(/\n(?=[^\n])/g, "  \n"),
+    )
+    .join("");
+}
+
+/**
+ * Markdown + LaTeX. `inline` renders a single line, for previews; `breaks` keeps single line
+ * breaks, which Markdown would otherwise run together.
+ */
+function Markdown({
+  children,
+  inline = false,
+  breaks = false,
+}: {
+  children: string;
+  inline?: boolean;
+  breaks?: boolean;
+}) {
   return (
     <ReactMarkdown
       remarkPlugins={REMARK_PLUGINS}
       rehypePlugins={REHYPE_PLUGINS}
       components={inline ? INLINE_COMPONENTS : COMPONENTS}
     >
-      {inline ? normalizeInline(children) : normalizeMath(children)}
+      {inline ? normalizeInline(children) : normalizeMath(breaks ? keepLines(children) : children)}
     </ReactMarkdown>
   );
 }

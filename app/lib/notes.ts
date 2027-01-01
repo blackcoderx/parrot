@@ -40,15 +40,18 @@ interface NoteDbRow {
   created_at: number;
   updated_at: number;
   document_title: string | null;
+  quote: string | null;
 }
 
 function sourceOf(n: NoteDbRow): NoteSource | null {
   if (n.source_label === null) return null;
+  const quote = n.quote ?? "";
   if (n.page === null) {
     return {
       kind: "clip",
       label: n.source_label,
       href: n.clip_id && `/clips?clip=${n.clip_id}`,
+      quote,
       document_id: null,
       page: null,
     };
@@ -58,6 +61,7 @@ function sourceOf(n: NoteDbRow): NoteSource | null {
     // The PDF may have been renamed since.
     label: n.document_title === null ? n.source_label : pdfLabel(n.document_title, n.page),
     href: n.document_id && readHref(n.document_id, n.page, n.highlight_id),
+    quote,
     document_id: n.document_id,
     page: n.document_id === null ? null : n.page,
   };
@@ -70,8 +74,11 @@ const readHref = (documentId: string, page: number, highlightId: string | null) 
 export function getNote(id: string): Note | undefined {
   const row = db
     .prepare(
-      `SELECT n.*, d.title AS document_title
-         FROM notes n LEFT JOIN documents d ON d.id = n.document_id
+      `SELECT n.*, d.title AS document_title, COALESCE(h.text, c.quote) AS quote
+         FROM notes n
+         LEFT JOIN documents d ON d.id = n.document_id
+         LEFT JOIN highlights h ON h.id = n.highlight_id
+         LEFT JOIN clips c ON c.id = n.clip_id
         WHERE n.id = ?`,
     )
     .get(id) as NoteDbRow | undefined;

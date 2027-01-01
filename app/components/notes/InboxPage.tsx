@@ -128,7 +128,7 @@ export function InboxPage({ initialItems }: { initialItems: InboxItem[] }) {
                 {item.quote && <blockquote className={styles.quote}>{item.quote}</blockquote>}
                 {item.text && (
                   <div className={styles.prose}>
-                    <Markdown>{item.text}</Markdown>
+                    <Markdown breaks>{item.text}</Markdown>
                   </div>
                 )}
                 <p className={styles.context}>

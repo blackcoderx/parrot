@@ -47,7 +47,12 @@ your own machine; fork it and go.
 ![Three linked notes open side by side, each continuing the one before](app/public/notes.png)
 
 - A **linked note** is one idea in your own words, with a title that states it. Write one with
-  **New note** on Today, Notes or a subject's page. Markdown and LaTeX work.
+  **New note** on Today, Notes or a subject's page.
+- **It formats as you type**: `**bold**`, headings, lists, checkboxes, tables and `$x^2$` turn into
+  the real thing as you write, and show their symbols only where your cursor is. Your text stays
+  plain Markdown + LaTeX.
+- Open notes sit side by side as cards of the same size. Click one to read or edit it as a **full
+  page**, with the passage it came from beside it. It saves by itself.
 - **Continue** writes a new note that follows on from the open one, building a trail of thought.
 - **Link a note** connects two notes you already have, even across subjects: open one, click **Link a
   note**, find the other, and say why they belong together (optional, but it's what you'll want to
@@ -113,7 +118,7 @@ your own machine; fork it and go.
 | Key | Action |
 | --- | --- |
 | Ctrl/⌘+K | Search notes, highlights and web clips (anywhere) |
-| Ctrl/⌘+Enter | Save the linked note you're writing |
+| Ctrl/⌘+Enter | Save the note in the New note window |
 | Ctrl/⌘+F | Find in the document (reader) |
 | Ctrl/⌘+B | Contents sidebar (reader) |
 | N | New note on this page (reader) |

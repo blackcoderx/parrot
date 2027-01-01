@@ -2,12 +2,12 @@
 
 import { useRef, useState } from "react";
 import { sendJson } from "@/components/api";
-import Markdown from "@/components/reader/Markdown";
-import { ModeToggle } from "@/components/reader/ModeToggle";
 import type { NoteRequest } from "@/components/shell/ShellContext";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog, Modal } from "@/components/ui/Modal";
+import { ExpandIcon } from "@/components/ui/icons";
 import type { Note, Subject } from "@/types";
+import MarkdownField, { type MarkdownFieldHandle } from "./editor/MarkdownField";
 import { SubjectPicker } from "./SubjectPicker";
 import styles from "./Notes.module.css";
 
@@ -24,7 +24,8 @@ export default function NoteDialog({
   request: NoteRequest;
   subjects: Subject[];
   onClose: () => void;
-  onSaved: (note: Note) => void;
+  /** `full`: go on writing it as a full page. */
+  onSaved: (note: Note, full: boolean) => void;
 }) {
   const { note, parent, from } = request;
   const initial = {
@@ -36,18 +37,18 @@ export default function NoteDialog({
   const [title, setTitle] = useState(initial.title);
   const [body, setBody] = useState(initial.body);
   const [subjectId, setSubjectId] = useState(initial.subjectId);
-  const [preview, setPreview] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   const titleRef = useRef<HTMLTextAreaElement>(null);
+  const fieldRef = useRef<MarkdownFieldHandle>(null);
 
   // Anything can be jotted down without a title, except what belongs to a trail or a source.
   const thought = note ? note.inbox : !parent && !from;
   const ready = title.trim() !== "" || (thought && body.trim() !== "");
   const dirty = title !== initial.title || body !== initial.body || subjectId !== initial.subjectId;
 
-  async function save() {
+  async function save(full = false) {
     if (!ready || saving) return;
     setSaving(true);
     setFailed(false);
@@ -62,7 +63,7 @@ export default function NoteDialog({
             source: from && { kind: from.kind, id: from.id },
           })
     ).catch(() => null);
-    if (res?.ok) return onSaved((await res.json()) as Note);
+    if (res?.ok) return onSaved((await res.json()) as Note, full);
     setSaving(false);
     setFailed(true);
   }
@@ -93,6 +94,19 @@ export default function NoteDialog({
                 : "New note"
         }
         className={styles.writer}
+        actions={
+          <Button
+            variant="ghost"
+            size="sm"
+            icon
+            onClick={() => save(true)}
+            disabled={!ready || saving}
+            aria-label="Save and open as a full page"
+            title="Save and open as a full page"
+          >
+            <ExpandIcon size={15} />
+          </Button>
+        }
         initialFocus={titleRef}
       >
         <div className={styles.form} onKeyDown={onKeyDown}>
@@ -107,34 +121,30 @@ export default function NoteDialog({
             value={title}
             onChange={(e) => setTitle(e.target.value.replace(/\n/g, " "))}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.metaKey && !e.ctrlKey) e.preventDefault();
+              if (e.key !== "Enter" || e.metaKey || e.ctrlKey || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              fieldRef.current?.focus();
             }}
             placeholder="The idea, in one sentence"
             aria-label="Title"
           />
-          {preview ? (
-            <div className={`${styles.bodyInput} ${styles.prose}`}>
-              {body.trim() ? <Markdown>{body}</Markdown> : "Nothing to preview"}
-            </div>
-          ) : (
-            <textarea
-              className={styles.bodyInput}
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              placeholder="Explain it in your own words. Markdown and LaTeX work: $x^2$"
-              aria-label="Text"
-            />
-          )}
+          <MarkdownField
+            ref={fieldRef}
+            className={styles.bodyInput}
+            defaultValue={initial.body}
+            onChange={setBody}
+            placeholder="Explain it in your own words. Markdown and LaTeX work: $x^2$"
+            label="Text"
+          />
           {failed && (
             <p className={styles.error} role="alert">
               That couldn&apos;t be saved. Try again.
             </p>
           )}
           <div className={styles.bar}>
-            <ModeToggle preview={preview} onChange={setPreview} />
             <SubjectPicker value={subjectId} subjects={subjects} onChange={setSubjectId} />
             <span className={styles.spacer} />
-            <Button size="sm" variant="accent" onClick={save} disabled={!ready || saving}>
+            <Button size="sm" variant="accent" onClick={() => save()} disabled={!ready || saving}>
               {title.trim() || !thought ? "Save note" : "Save to Inbox"}
             </Button>
           </div>

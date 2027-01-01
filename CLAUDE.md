@@ -143,11 +143,24 @@ changed, so an older Parrot still opens the library; keep it that way. A parent 
 note is created (or cleared by `detach`), so trails can't loop; `deleteNote` moves children up.
 The Inbox (`/inbox`) is quick thoughts plus every PDF note and clip not in `inbox_dismissed` (the
 `WAITING` SQL in `db.ts`, shared with the sidebar count); dismissing never touches the original.
-`/notes?open=a,b,c` shows notes side by side (`NotesPage`, `NotePane`): following a link pushes
-history, and container queries fold panes that don't fit into spines. Write or edit one from
-anywhere with `useShell().writeNote(...)`, which opens `NoteDialog`. Today shows a subject's trails
+`/notes?open=a,b,c` shows notes side by side (`NotesPage`, `NotePane`) as cards of one fixed height:
+following a link pushes history, and container queries fold panes that don't fit into spines.
+`&full=b` shows one as a full page to read and edit (`FullNote`). Start one from anywhere with
+`useShell().writeNote(...)`, which opens `NoteDialog`. Today shows a subject's trails
 (`components/notes/trails.ts`), or its files while it has no notes. Only a note with a PDF source can
 make a flashcard, because `flashcards.document_id` is required.
+
+**Note editor.** `components/notes/editor/` is CodeMirror 6, used by `FullNote` and `NoteDialog` and
+always loaded lazily. The document is plain Markdown; `livePreview.ts` only decorates it: symbols are
+hidden and maths, tables, pictures and checkboxes drawn in place, except where the cursor is. It's a
+state field (not a view plugin) because it replaces line breaks. It holds still while the mouse is
+down, so text doesn't move under a click. `math.ts` teaches the parser the LaTeX forms `Markdown.tsx`
+accepts; keep the two in step. Notes render with `<Markdown breaks>` so single line breaks match the
+editor. `MarkdownField` owns its text after `defaultValue`; load other text with a new `key`.
+`FullNote` saves through `autosave.ts`, a store outside React that debounces, sends one request at a
+time, retries, and flushes when the note or page closes. It always opens the server's latest copy
+(`latestNote`) and checks again when the window regains focus, so it can't save over newer text.
+`katex` is pinned to one version by `overrides`: its CSS only fits the HTML of the same version.
 
 **Deadlines.** `components/deadlines/DeadlinesDialog.tsx` shows a tear-off countdown (`TearOff`), a
 month and the list, and adds / edits / removes rows through `/api/deadlines`. `due` is the local day,

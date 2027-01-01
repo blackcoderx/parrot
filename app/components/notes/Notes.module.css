@@ -186,9 +186,11 @@
   outline-offset: -2px;
 }
 
+/* Every card is the same size, however long its note. */
 .pane {
   flex: 1;
   min-width: 0;
+  height: min(460px, calc(100dvh - 90px));
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -227,15 +229,55 @@
 }
 
 .paneBody {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
-  padding: 0 10px 12px;
+  gap: 8px;
+  padding: 0 10px 4px;
+  cursor: pointer;
 }
 
-.paneBody > .prose {
+.paneBody > * {
+  flex-shrink: 0;
+}
+
+.paneText {
+  flex: 0 1 auto;
+  min-height: 0;
   width: 100%;
+  overflow: hidden;
+}
+
+.paneText[data-clipped] {
+  mask-image: linear-gradient(to top, transparent, #000 48px);
+}
+
+.more {
+  margin-top: -4px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.more:hover {
+  text-decoration: underline;
+}
+
+.status {
+  align-self: center;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.status[data-failed] {
+  color: #dc2626;
 }
 
 .paneTitle {
@@ -268,14 +310,33 @@ a.source:hover,
   text-decoration: underline;
 }
 
-/* The notes around it. */
+/* The notes around it. On a card they take up to half of it, then scroll. */
 .around {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
-.around h3 {
+.pane > .around {
+  flex-shrink: 0;
+  max-height: 50%;
+}
+
+.aroundLists {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.aroundLists:empty {
+  display: none;
+}
+
+.around h3,
+.sideSource h3 {
   padding: 0 10px 2px;
   font-size: 12px;
   font-weight: 500;
@@ -366,6 +427,7 @@ a.source:hover,
 }
 
 .aroundActions {
+  flex-shrink: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
@@ -384,6 +446,86 @@ a.source:hover,
   }
   .slot:nth-last-child(2) > .spine {
     display: flex;
+  }
+}
+
+/* ---- A note as a full page: the writing, with its source and the notes around it beside it,
+   or below it where there isn't the room ---- */
+
+.full {
+  container-type: inline-size;
+  flex: 1;
+  padding: 18px var(--gutter) 60px var(--page-pad);
+}
+
+.sheet {
+  min-width: 0;
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  /* The picker's text lines up with the title. */
+  margin-left: -10px;
+}
+
+.titleInput.sheetTitle {
+  width: 100%;
+  max-height: none;
+  margin-top: 6px;
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.sheetBody {
+  min-height: 40vh;
+  margin-top: 10px;
+  font-size: 16px;
+}
+
+/* Clicking anywhere below the text starts writing, as on paper. */
+.sheetBody :global(.cm-editor),
+.sheetBody :global(.cm-content) {
+  min-height: inherit;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 32px -10px 0;
+}
+
+.sideSource {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.sideSource > :not(h3) {
+  margin-left: 10px;
+}
+
+.sideSource .quote {
+  max-height: 40vh;
+}
+
+@container (min-width: 860px) {
+  .spread {
+    display: grid;
+    grid-template-columns: minmax(0, 700px) 270px;
+    justify-content: space-between;
+    gap: 50px;
+  }
+  .side {
+    position: sticky;
+    top: 20px;
+    align-self: start;
+    margin: 6px 0 0;
   }
 }
 

@@ -1,0 +1,197 @@
+/* The note editor: Markdown that formats as you type. Sizes follow `.prose` in Notes.module.css. */
+
+.field {
+  min-width: 0;
+  font-size: inherit;
+  line-height: 1.6;
+  cursor: text;
+}
+
+.field :global(.cm-editor) {
+  height: 100%;
+  outline: none;
+}
+
+.field :global(.cm-scroller) {
+  font-family: inherit;
+  line-height: inherit;
+  overflow-x: hidden;
+}
+
+.field :global(.cm-content) {
+  padding: 0;
+  caret-color: var(--accent);
+}
+
+.field :global(.cm-line) {
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+
+.field :global(.cm-placeholder) {
+  color: var(--muted);
+}
+
+.field :global(.cm-editor .cm-cursor) {
+  border-left: 1.5px solid var(--accent);
+}
+
+.field :global(.cm-editor .cm-selectionLayer .cm-selectionBackground) {
+  background: color-mix(in srgb, var(--accent) 22%, transparent) !important;
+}
+
+/* ---- Pieces of text ---- */
+
+.symbol {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.strong {
+  font-weight: 650;
+}
+
+.emphasis {
+  font-style: italic;
+}
+
+.strike {
+  text-decoration: line-through;
+}
+
+.code,
+.codeBlock,
+.source {
+  font-family: var(--font-geist-mono, ui-monospace, monospace);
+  font-size: 0.9em;
+}
+
+.code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
+}
+
+.link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---- Whole lines. Doubled to beat CodeMirror's own `.cm-line` rules. ---- */
+
+.h1.h1,
+.h2.h2,
+.h3.h3,
+.h4.h4,
+.h5.h5,
+.h6.h6 {
+  padding-top: 0.5em;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.h1.h1 {
+  font-size: 1.45em;
+}
+
+.h2.h2 {
+  font-size: 1.25em;
+}
+
+.h3.h3 {
+  font-size: 1.1em;
+}
+
+.quote.quote {
+  padding-left: 12px;
+  border-left: 2px solid var(--accent);
+}
+
+.codeBlock.codeBlock {
+  padding: 0 12px;
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+.rule.rule {
+  height: 1.6em;
+  background: linear-gradient(var(--border-strong), var(--border-strong)) center / 100% 1px no-repeat;
+}
+
+.item.item {
+  padding-left: calc(var(--depth) * 1.5em);
+  text-indent: -1.5em;
+}
+
+.item.quote {
+  padding-left: calc(var(--depth) * 1.5em + 12px);
+}
+
+/* Maths inside a list item mustn't pull its own symbols left too. */
+.item > * {
+  text-indent: 0;
+}
+
+.marker {
+  display: inline-block;
+  min-width: 1.5em;
+  color: var(--muted);
+}
+
+.marker input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  vertical-align: -2px;
+  accent-color: var(--accent);
+}
+
+/* ---- Typeset in place of their source ---- */
+
+/* Inline blocks: a block would put the (empty) inline boxes CodeMirror keeps on either side of it
+   on lines of their own. */
+.displayMath,
+.block {
+  display: inline-block;
+  width: calc(100% - 1px);
+  vertical-align: top;
+}
+
+.displayMath {
+  padding: 0.2em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+  text-indent: 0;
+  cursor: text;
+}
+
+.displayMath :global(.katex-display) {
+  margin: 0;
+}
+
+.block {
+  overflow-x: auto;
+  text-indent: 0;
+}
+
+.block table {
+  border-collapse: collapse;
+  font-size: 0.95em;
+}
+
+.block :is(th, td) {
+  padding: 5px 12px 5px 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+.block th {
+  font-weight: 600;
+}
+
+.block img {
+  max-width: 100%;
+  border-radius: 6px;
+}

@@ -250,6 +250,8 @@ export interface NoteSource {
   kind: "pdf" | "clip";
   label: string;
   href: string | null;
+  /** The passage it was made from ("" if none, or once that's deleted). */
+  quote: string;
   /** The PDF and page, while it's in the library (a flashcard can be made from the note). */
   document_id: string | null;
   page: number | null;

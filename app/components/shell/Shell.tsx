@@ -156,10 +156,11 @@ export function Shell({ initial, children }: { initial: SidebarData; children: R
           request={writing}
           subjects={data.subjects}
           onClose={() => setWriting(null)}
-          onSaved={(note) => {
+          onSaved={(note, full) => {
             setWriting(null);
             reload();
-            if (writing.onSaved) writing.onSaved(note);
+            if (full) router.push(`/notes?open=${note.id}&full=${note.id}`);
+            else if (writing.onSaved) writing.onSaved(note);
             else if (!note.inbox) router.push(`/notes?open=${note.id}`);
             router.refresh(); // pages that list notes
           }}
