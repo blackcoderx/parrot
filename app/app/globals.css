@@ -11,6 +11,8 @@
   --muted: #6b6b6b;
   --border: #e6e6e4;
   --surface: #f4f4f2;
+  /* Outlines of controls and menus: a step up from --border, in every theme. */
+  --border-strong: color-mix(in srgb, var(--foreground) 15%, var(--background));
 
   /* Reader page rendering (overridden per reading mode below) */
   --page-filter: none;

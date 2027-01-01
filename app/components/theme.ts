@@ -1,4 +1,4 @@
-// Shared by the root layout (a server component) and ThemeButton, so no "use client" and no
+// Shared by the root layout (a server component) and usePrefs, so no "use client" and no
 // React imports here.
 
 export type Theme = "light" | "dark";

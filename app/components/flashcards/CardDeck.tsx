@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Select } from "@base-ui-components/react/select";
+import { Select } from "@base-ui/react/select";
 import { getJson } from "@/components/api";
 import { cardSource, formatSource, tagFilters } from "@/components/reader/Flashcards";
 import Markdown from "@/components/reader/Markdown";
 import { useNow } from "@/components/timer/TimerProvider";
 import { TrashIcon } from "@/components/TrashIcon";
+import { ChevronIcon } from "@/components/ui/icons";
 import type { CardStatus, StudyCard, StudyToday, Subject } from "@/types";
 import { STATUSES, STATUS_LABEL, StatusBadge, formatDue, formatInterval } from "./status";
 import { StudySession, buildQueue } from "./StudySession";
@@ -370,7 +371,9 @@ function Picker({
     <Select.Root items={items} value={value} onValueChange={(v) => onChange(v as string)}>
       <Select.Trigger className={styles.picker} aria-label={label}>
         <Select.Value className={styles.pickerValue} />
-        <Select.Icon className={styles.pickerIcon}>▾</Select.Icon>
+        <Select.Icon className={styles.pickerIcon}>
+          <ChevronIcon size={13} />
+        </Select.Icon>
       </Select.Trigger>
       <Select.Portal>
         <Select.Positioner

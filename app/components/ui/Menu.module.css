@@ -1,0 +1,79 @@
+.positioner {
+  /* Above every window, the search box (60) included. */
+  z-index: 70;
+  outline: none;
+}
+
+.popup {
+  min-width: 168px;
+  /* Room for a typical term's subjects; past that it scrolls, scrollbar hidden. */
+  max-height: min(440px, var(--available-height));
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 4px;
+  background: var(--background);
+  color: var(--foreground);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: 0 16px 40px -8px rgba(2, 1, 0, 0.24);
+  outline: none;
+  transition: opacity 0.12s ease;
+}
+
+.popup::-webkit-scrollbar {
+  display: none;
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: default;
+  outline: none;
+}
+
+@media (pointer: coarse) {
+  .item {
+    min-height: 40px;
+  }
+}
+
+.item[data-highlighted] {
+  background: var(--surface);
+}
+
+.item[data-checked] {
+  color: var(--accent);
+}
+
+.item[data-danger][data-highlighted] {
+  color: #dc2626;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.value {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.separator {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--border);
+}

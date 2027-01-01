@@ -7,6 +7,7 @@ import "katex/dist/katex.min.css";
 import "./globals.css";
 import { SearchDialog } from "@/components/search/SearchDialog";
 import { TimerProvider } from "@/components/timer/TimerProvider";
+import { sidebarScript } from "@/components/shell/sidebarPref";
 import { themeScript } from "@/components/theme";
 
 export const metadata: Metadata = {
@@ -16,10 +17,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // suppressHydrationWarning: the theme script sets data-theme before React hydrates.
+    // suppressHydrationWarning: these scripts set data-theme and data-sidebar before React hydrates.
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: `${themeScript};${sidebarScript}` }} />
       </head>
       <body>
         <TimerProvider>

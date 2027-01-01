@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Popover } from "@base-ui-components/react/popover";
-import { Select } from "@base-ui-components/react/select";
+import { Popover } from "@base-ui/react/popover";
+import { Select } from "@base-ui/react/select";
 import { getJson, sendJson } from "@/components/api";
 import type { OutlineNode } from "./outline";
 import type { CardSource, Flashcard } from "./types";

@@ -1,0 +1,194 @@
+/* File rows (the Files page and each subject's Files tab) and the subject chooser. */
+
+.page {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px var(--gutter) 60px var(--page-pad);
+}
+
+.search {
+  width: min(280px, 100%);
+}
+
+.empty {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.12s ease;
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.row:hover {
+  background: var(--surface);
+}
+
+.open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  align-self: stretch;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.subject {
+  flex-shrink: 0;
+  max-width: 40%;
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Right-edge slot: reading progress on the front, the actions on the back. */
+.side {
+  flex-shrink: 0;
+  width: 94px;
+  height: 28px;
+  margin: 0 4px 0 8px;
+  perspective: 400px;
+}
+
+.flip {
+  position: relative;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.row:hover .flip,
+.row:focus-within .flip,
+.flip:has([data-popup-open]) {
+  transform: rotateX(180deg);
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  backface-visibility: hidden;
+}
+
+.front {
+  padding-right: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.back {
+  gap: 2px;
+  transform: rotateX(180deg);
+}
+
+/* Reduced motion: cross-fade the faces instead of turning the card over. */
+@media (prefers-reduced-motion: reduce) {
+  .flip,
+  .row:hover .flip,
+  .row:focus-within .flip,
+  .flip:has([data-popup-open]) {
+    transform: none;
+    transition: none;
+  }
+  .face {
+    transition: opacity 0.15s ease;
+  }
+  .back {
+    transform: none;
+    opacity: 0;
+  }
+  .row:hover .front,
+  .row:focus-within .front {
+    opacity: 0;
+  }
+  .row:hover .back,
+  .row:focus-within .back {
+    opacity: 1;
+  }
+}
+
+.input {
+  flex: 1;
+  margin: 4px;
+  border-color: var(--accent);
+}
+
+/* "Which subject is this for?" */
+.chooser {
+  width: 340px;
+}
+
+.choices {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 14px 14px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.choices::-webkit-scrollbar {
+  display: none;
+}
+
+.choice {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 14px;
+  text-align: left;
+  transition: border-color 0.12s ease, color 0.12s ease;
+}
+
+.choice[data-unsorted] {
+  color: var(--muted);
+}
+
+.choice:hover,
+.choice:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+  outline: none;
+}

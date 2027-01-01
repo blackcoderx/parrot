@@ -1,6 +1,6 @@
 "use client";
 
-import { Popover } from "@base-ui-components/react/popover";
+import { Popover } from "@base-ui/react/popover";
 import styles from "./Reader.module.css";
 
 interface Props {

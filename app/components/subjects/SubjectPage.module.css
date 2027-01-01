@@ -1,34 +1,5 @@
-/* A subject's page (SubjectPage). The page frame, header and flashcard deck reuse
-   components/flashcards/Study.module.css; file rows reuse the library's. */
-
-.titleRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.addFile {
-  flex-shrink: 0;
-  padding: 8px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--background);
-  color: var(--foreground);
-  font-size: 13px;
-  font-weight: 500;
-  transition: border-color 0.12s ease, color 0.12s ease;
-}
-
-.addFile:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.addFile:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
+/* A subject's page (SubjectPage). The page frame and flashcard deck reuse
+   components/flashcards/Study.module.css; file rows are components/files. */
 
 .studied[data-stale] {
   color: var(--accent);
@@ -39,7 +10,7 @@
 .tabs {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 .tabList {
@@ -53,11 +24,11 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 10px 12px;
+  padding: 7px 10px;
   border: none;
   background: transparent;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   transition: color 0.12s ease;
 }
@@ -189,18 +160,6 @@
 /* Filter box above the Notes & highlights tab's list. */
 .filter {
   align-self: flex-start;
-  width: min(320px, 100%);
-  margin-bottom: -8px;
-  padding: 7px 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--background);
-  color: var(--foreground);
-  font: inherit;
-  font-size: 13px;
-  outline: none;
-}
-
-.filter:focus {
-  border-color: var(--accent);
+  width: min(280px, 100%);
+  margin-bottom: -4px;
 }

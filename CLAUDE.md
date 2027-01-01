@@ -52,7 +52,7 @@ The singleton is cached on `globalThis` in dev, so **restart `next dev` after ad
 
 **Server boundary.** Everything in `app/lib/*` starts with `import "server-only"` and may only be
 imported from server code — Route Handlers under `app/app/api/**` and server components such as
-`app/app/page.tsx` (renders the library list; `force-dynamic`) and `app/app/read/[id]/page.tsx` —
+`app/app/(main)/page.tsx` (Today; `force-dynamic`) and `app/app/read/[id]/page.tsx` —
 never from client components. `better-sqlite3` is declared in `serverExternalPackages`
 (`app/next.config.ts`) so it isn't bundled. Data shapes shared by both sides live in the type-only
 `app/types.ts` (`@/types`). Route Handlers read bodies with `readJson` (`app/lib/http.ts`, 400 on
@@ -109,22 +109,33 @@ is built on the client (`buildQueue`): due cards plus up to 20 new a day (counte
 `/api/flashcards/today` against the client's local midnight), interleaved; cards on a learning
 step come back within the session. Source links use `/read/[id]?page=N`.
 
-**Subjects.** Each document sits under at most one school subject (`documents.subject_id`,
-`ON DELETE SET NULL`, so removing a subject leaves its files Unsorted). The home screen shows a
-Study next card (`pickStudyNext`) above a grid of subject tiles, least recently studied first
-(`listSubjects`: last card review or file read; 7+ days is flagged as stale,
-`components/subjects/studied.ts`), then just the last-read file (the rest are in All files). It
-asks for a subject after a PDF is picked (`SubjectChooser`), and file rows have a Move-to-subject
-menu. Study now links to `/subjects/[id]?study=1`, which starts a session on arrival. `/subjects/[id]` has tabs for the
-subject's flashcards, notes & highlights across its files, and its files. The flashcard deck
-(tiles, filters, list, study session) is the shared `components/flashcards/CardDeck.tsx`, used by
-both `/flashcards` and subject pages (`subjectId` scopes it).
+**App shell.** Every page except the reader and `/ext` is in the `app/app/(main)/` route group, whose
+layout renders `components/shell/Shell.tsx` (sidebar + `ShellContext`). Layouts don't re-render on
+navigation, so the shell keeps `SidebarData` (`sidebarData()` in `db.ts`) in state and refetches
+`/api/sidebar` on each path change; call `useShell().reload()` after changing anything the sidebar
+counts. `addPdf`, `addSubject`, `renameSubject`, `openDeadlines` and `openSettings` also come from
+`useShell()`. Pages start with `PageHeader`. The sidebar is pinned or collapsed
+(`data-sidebar="closed"` on `<html>`, localStorage `parrot.sidebar`, set before paint by
+`sidebarScript`); collapsed, hovering its icon peeks and clicking pins. At 820px and narrower it is
+always collapsed and opens over the page. `AccountMenu` at the bottom shows the next deadline and
+holds Deadlines, Focus timer, Theme and Settings.
 
-**Deadlines (wall calendar).** `components/library/WallCalendar.tsx` hangs a tear-off calendar on
-the home screen counting down to the nearest upcoming `deadlines` row (`due` is the local day,
-YYYY-MM-DD, so days are counted on the client against local midnight). When the count changes, the
-old page flips away; the first view of a new day flips yesterday's page (the last count shown is in
-localStorage). Clicking it opens a dialog to add / edit / remove deadlines (`/api/deadlines`).
+**Subjects.** Each document sits under at most one school subject (`documents.subject_id`,
+`ON DELETE SET NULL`, so removing a subject leaves its files Unsorted). Today
+(`components/today/Today.tsx`) is a card drawer with one card per subject, plus Unsorted when it has
+files. The front card is `?subject=<id>`, else `pickStudyNext` (`components/subjects/studied.ts`).
+Review links to `/subjects/[id]?study=1`, which starts a session on arrival; `?tab=files` opens a
+tab. `/subjects/[id]` has tabs for the subject's flashcards, notes & highlights across its files, web
+clips, and files. `/files` lists every document; both use `useFiles` + `FileRow`
+(`components/files/`). The flashcard deck (tiles, filters, list, study session) is the shared
+`components/flashcards/CardDeck.tsx`, used by both `/flashcards` and subject pages (`subjectId`
+scopes it).
+
+**Deadlines.** `components/deadlines/DeadlinesDialog.tsx` shows a tear-off countdown (`TearOff`), a
+month and the list, and adds / edits / removes rows through `/api/deadlines`. `due` is the local day,
+YYYY-MM-DD, so days are counted on the client against local midnight (`dates.ts`). When the count
+changes the old page flips away; the first view of a new day flips yesterday's page (the last count
+shown is in localStorage).
 
 **Web clips + browser extension.** `extension/` (repo root, plain JS, Chrome/Edge MV3, no build)
 adds right-click Save to Parrot / Ask Parrot. Its side panel frames Parrot's own `/ext` page
@@ -150,15 +161,18 @@ and opens a note, then drops the parameter) or `/clips?clip=<id>` (scrolls and f
 Notes tabs filter what they already show with `components/search/filter.ts`.
 
 **Focus timer (Pomodoro).** `TimerProvider` (`app/components/timer/`) is mounted in the root layout,
-so it keeps running across the library and every document; `TimerButton`s in the reader toolbar
-and the library corner toggle its floating window (the shared `components/useFloatingWindow.ts`,
+so it keeps running across every page and document; the reader toolbar's `TimerButton` and the
+sidebar's bottom menu toggle its floating window (the shared `components/useFloatingWindow.ts`,
 with `closeOnEscape: false`). The running period lives in localStorage as an absolute `endsAt`, so
 it survives reloads; its context changes only on transitions, and countdowns tick locally via
 `useNow` so nothing else re-renders per second. Lengths are the `timer` key in `settings`;
 finished focus sessions go to `focus_sessions` keyed by the client's **local** day (YYYY-MM-DD),
 and `lib/focus.ts` derives the day streak from them.
 
-**Styling.** Base UI headless primitives styled with **plain CSS Modules — no Tailwind.** Each
+**Styling.** Base UI headless primitives (`@base-ui/react`, formerly `@base-ui-components/react`)
+styled with **plain CSS Modules — no Tailwind.** Outside the reader, use the shared `Button`, `Modal` /
+`ConfirmDialog`, `Menu`, `TextInput` and icons in `components/ui/`. Keep borders rare there:
+spacing separates things, `--surface` fills controls, and a light accent tint marks what's selected. Each
 reader component has its own `*.module.css`; page-level overlays share `Reader.module.css`, and the
 window buttons used by Ask Parrot / notes / flashcards live in `buttons.module.css`. Brand tokens
 live in `app/app/globals.css`; use `var(--accent)` for the accent (currently `--blue`, `#4c21e8`).

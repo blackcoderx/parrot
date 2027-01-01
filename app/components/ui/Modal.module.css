@@ -1,0 +1,112 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(2, 1, 0, 0.32);
+  transition: opacity 0.2s ease;
+}
+
+.popup {
+  position: fixed;
+  z-index: 30;
+  top: 50%;
+  left: 50%;
+  width: 420px;
+  max-width: calc(100vw - 32px);
+  max-height: min(680px, calc(100dvh - 48px));
+  display: flex;
+  flex-direction: column;
+  background: var(--background);
+  color: var(--foreground);
+  border-radius: 12px;
+  box-shadow: 0 28px 72px -8px rgba(2, 1, 0, 0.36);
+  outline: none;
+  transform: translate(-50%, -50%);
+  transition:
+    opacity 0.2s ease-out,
+    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* On a dark page the shadow can't show the edge, so a faint one is drawn. */
+:global(:root[data-theme="dark"]) .popup {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--foreground) 12%, transparent),
+    0 28px 72px -8px rgba(2, 1, 0, 0.6);
+}
+
+/* A confirmation can open on top of another window. */
+.above {
+  z-index: 40;
+}
+
+.backdrop[data-starting-style],
+.backdrop[data-ending-style] {
+  opacity: 0;
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+  transform: translate(-50%, calc(-50% + 10px)) scale(0.98);
+}
+
+.popup[data-ending-style] {
+  transition-duration: 0.14s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popup,
+  .backdrop {
+    transition: opacity 0.12s ease;
+  }
+  .popup[data-starting-style],
+  .popup[data-ending-style] {
+    transform: translate(-50%, -50%);
+  }
+}
+
+.header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 8px 0 16px;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.confirm {
+  width: 340px;
+  gap: 6px;
+  padding: 16px;
+}
+
+.confirm .title {
+  flex: none;
+  font-size: 15px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.description {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}

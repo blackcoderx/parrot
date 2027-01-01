@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Dialog } from "@base-ui-components/react/dialog";
+import { Dialog } from "@base-ui/react/dialog";
 import { getJson } from "@/components/api";
 import { hostOf } from "@/components/clips/links";
 import { NoteIcon } from "@/components/reader/NoteIcon";
+import { Menu } from "@/components/ui/Menu";
+import { ChevronIcon } from "@/components/ui/icons";
 import type { SearchKind, SearchResult, Subject } from "@/types";
 import { Snippet } from "./Snippet";
 import styles from "./SearchDialog.module.css";
@@ -15,6 +17,17 @@ export const OPEN_SEARCH_EVENT = "parrot:search";
 
 export function openSearch() {
   window.dispatchEvent(new Event(OPEN_SEARCH_EVENT));
+}
+
+const noSubscribe = () => () => {};
+
+/** "Ctrl K" (⌘K on a Mac). Which one depends on the browser, so it's null until hydration. */
+export function useSearchShortcut(): string | null {
+  return useSyncExternalStore(
+    noSubscribe,
+    () => (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"),
+    () => null,
+  );
 }
 
 const KINDS: { value: SearchKind | "all"; label: string }[] = [
@@ -134,6 +147,8 @@ function SearchBody({ onOpen }: { onOpen: (href: string) => void }) {
     id === null ? "Unsorted" : (subjects.find((s) => s.id === id)?.name ?? null);
 
   function onKeyDown(e: React.KeyboardEvent) {
+    // The subject menu has its own arrow and Enter keys.
+    if ((e.target as HTMLElement).closest('[role="menu"], [aria-haspopup="menu"]')) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setActive((i) => Math.min(i + 1, shown.length - 1));
@@ -175,20 +190,30 @@ function SearchBody({ onOpen }: { onOpen: (href: string) => void }) {
             {k.label}
           </button>
         ))}
-        <select
-          className={styles.subject}
-          value={subject}
-          onChange={(e) => setSubject(e.target.value)}
-          aria-label="Subject"
-        >
-          <option value="">Every subject</option>
-          {subjects.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-          <option value="unsorted">Unsorted</option>
-        </select>
+        {subjects.length > 0 && (
+          <Menu.Root>
+            <Menu.Trigger className={styles.subject} aria-label="Subject">
+              <span>
+                {subject === ""
+                  ? "Every subject"
+                  : subjectName(subject === "unsorted" ? null : subject)}
+              </span>
+              <ChevronIcon size={13} />
+            </Menu.Trigger>
+            <Menu.Popup>
+              <Menu.RadioGroup value={subject} onValueChange={setSubject}>
+                <Menu.RadioItem value="">Every subject</Menu.RadioItem>
+                <Menu.Separator />
+                {subjects.map((s) => (
+                  <Menu.RadioItem key={s.id} value={s.id}>
+                    {s.name}
+                  </Menu.RadioItem>
+                ))}
+                <Menu.RadioItem value="unsorted">Unsorted</Menu.RadioItem>
+              </Menu.RadioGroup>
+            </Menu.Popup>
+          </Menu.Root>
+        )}
       </div>
 
       <ul className={styles.results} ref={listRef} role="listbox" aria-label="Results">
@@ -216,27 +241,22 @@ function SearchBody({ onOpen }: { onOpen: (href: string) => void }) {
         ))}
       </ul>
 
-      {!q ? (
-        <p className={styles.hint}>
-          Every note, highlight and web clip, across all your files. Add more words to narrow it down.
-        </p>
-      ) : failed ? (
+      {!q ? null : failed ? (
         <p className={styles.hint}>Search isn&apos;t available right now.</p>
       ) : searched === q && shown.length === 0 ? (
         <p className={styles.hint}>Nothing matches “{q}”.</p>
       ) : null}
 
-      <div className={styles.footer}>
-        <span>
-          <kbd>↑</kbd> <kbd>↓</kbd> to move
-        </span>
-        <span>
-          <kbd>Enter</kbd> to open
-        </span>
-        <span>
-          <kbd>Esc</kbd> to close
-        </span>
-      </div>
+      {shown.length > 0 && (
+        <div className={styles.footer}>
+          <span>
+            <kbd>↑ ↓</kbd> to move
+          </span>
+          <span>
+            <kbd>Enter</kbd> to open
+          </span>
+        </div>
+      )}
     </div>
   );
 }

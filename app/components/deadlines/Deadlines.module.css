@@ -1,0 +1,385 @@
+.popup {
+  width: 540px;
+}
+
+.content {
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding-bottom: 10px;
+}
+
+.content::-webkit-scrollbar {
+  display: none;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px 26px;
+  padding: 8px 20px 12px;
+}
+
+/* ---- Tear-off page ---- */
+
+.wall {
+  flex: 0 0 160px;
+  /* Swings about the nail. */
+  transform-origin: 50% 6px;
+}
+
+.wall:hover {
+  animation: swing 1.8s ease-in-out;
+}
+
+@keyframes swing {
+  0% { rotate: 0deg; }
+  18% { rotate: 2.2deg; }
+  42% { rotate: -1.5deg; }
+  66% { rotate: 0.8deg; }
+  84% { rotate: -0.3deg; }
+  100% { rotate: 0deg; }
+}
+
+.string {
+  display: block;
+  width: 160px;
+  height: 34px;
+  margin-bottom: -6px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+.string circle {
+  fill: var(--muted);
+  stroke: none;
+}
+
+/* Accent band across the top, printed with today's date. */
+.binding {
+  position: relative;
+  padding: 6px 0;
+  border-radius: 9px 9px 0 0;
+  background: var(--accent);
+  color: var(--porcelain);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.pad {
+  position: relative;
+  perspective: 620px;
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 144px;
+  padding: 12px 10px;
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 9px 9px;
+  background: var(--background);
+  /* The page underneath peeks out below the top one, then a soft shadow on the wall. */
+  box-shadow:
+    0 4px 0 -1px var(--background),
+    0 4px 0 0 var(--border),
+    0 20px 30px -12px rgba(2, 1, 0, 0.24);
+}
+
+/* The page being torn off: it swings up from the binding towards you and is gone. */
+.sheet[data-leaving] {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  transform-origin: 50% 0;
+  backface-visibility: hidden;
+  animation: tear 0.55s cubic-bezier(0.5, 0, 0.75, 0.3) forwards;
+}
+
+@keyframes tear {
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotateX(96deg);
+    opacity: 0;
+  }
+}
+
+.sheetTitle {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.number {
+  font-size: 58px;
+  font-weight: 700;
+  line-height: 62px;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+
+.number[data-word] {
+  font-size: 34px;
+  letter-spacing: -0.03em;
+  color: var(--accent);
+}
+
+.caption {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.date {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wall:hover {
+    animation: none;
+  }
+  .sheet[data-leaving] {
+    animation: fade 0.2s ease forwards;
+  }
+}
+
+@keyframes fade {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---- Month ---- */
+
+.month {
+  flex: 1 1 240px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  /* Six weeks' room, so turning the month doesn't move the list. */
+  min-height: 250px;
+}
+
+.monthHead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 8px;
+}
+
+.monthHead span {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.prev svg {
+  transform: rotate(90deg);
+}
+
+.nextMonth svg {
+  transform: rotate(-90deg);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  justify-items: center;
+  row-gap: 2px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.weekday {
+  font-size: 12px;
+  line-height: 24px;
+  color: var(--muted);
+}
+
+.day {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--foreground);
+  font-size: inherit;
+  line-height: 28px;
+  text-align: center;
+}
+
+.day[data-outside] {
+  color: var(--muted);
+}
+
+.day[data-today] {
+  border-color: var(--foreground);
+}
+
+.day[data-due] {
+  background: color-mix(in srgb, var(--accent) 20%, var(--background));
+  color: color-mix(in srgb, var(--accent) 75%, var(--foreground));
+  font-weight: 650;
+}
+
+.day[data-due]:hover {
+  background: color-mix(in srgb, var(--accent) 30%, var(--background));
+}
+
+.day[data-on] {
+  background: var(--accent) !important;
+  color: var(--porcelain);
+}
+
+.day:focus-visible,
+.rowMain:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- List ---- */
+
+.list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  padding: 0 10px;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius);
+  transition: background 0.12s ease;
+}
+
+.row:hover {
+  background: var(--surface);
+}
+
+.row[data-on] {
+  background: color-mix(in srgb, var(--accent) 12%, var(--background));
+}
+
+.rowMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: none;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 13px;
+  text-align: left;
+}
+
+.rowTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 550;
+}
+
+.rowDate {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.rowDays {
+  min-width: 56px;
+  text-align: right;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.rowDays[data-past] {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* Edit and remove open up at the row's end on hover or keyboard focus. */
+.rowActions {
+  display: flex;
+  gap: 2px;
+  width: 0;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.row:hover .rowActions,
+.row:focus-within .rowActions {
+  width: auto;
+  padding-right: 6px;
+  overflow: visible;
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .rowActions {
+    width: auto;
+    overflow: visible;
+    opacity: 1;
+  }
+}
+
+.past h3 {
+  margin: 10px 20px 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.add {
+  margin: 2px 10px 0;
+  padding: 0 10px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px 4px;
+}
+
+.formTitle {
+  flex: 1 1 180px;
+}
+
+.error {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: #dc2626;
+}
+
+@media (max-width: 480px) {
+  .rowDate {
+    display: none;
+  }
+}

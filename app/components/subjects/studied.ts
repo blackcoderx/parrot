@@ -1,5 +1,4 @@
-// How long ago a subject was last studied, for the home screen and subject pages, and which
-// subject the home screen suggests studying next.
+// How long ago a subject was last studied, and which one Today puts at the front of the drawer.
 
 import type { SubjectSummary } from "@/types";
 
@@ -30,17 +29,7 @@ export function formatStudied(lastStudied: number | null, now: number): string {
   return `${Math.floor(days / 30)} months ago`;
 }
 
-/** The compact form for subject tiles: "today", "1d", "12d", "3w", "2mo", or "never". */
-export function formatStudiedShort(lastStudied: number | null, now: number): string {
-  if (lastStudied === null) return "never";
-  const days = daysAgo(lastStudied, now);
-  if (days <= 0) return "today";
-  if (days < 14) return `${days}d`;
-  if (days < 60) return `${Math.floor(days / 7)}w`;
-  return `${Math.floor(days / 30)}mo`;
-}
-
-/** What the Study next card offers: study its cards, read its last file, or add a file. */
+/** What to do next with it: study its cards, read its last file, or add a file. */
 export type StudyNextAction = "study" | "read" | "add";
 
 /**

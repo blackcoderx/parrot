@@ -1,0 +1,20 @@
+.popup {
+  width: 340px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 16px 16px;
+}
+
+.error {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #dc2626;
+}
+
+.save {
+  align-self: flex-end;
+}

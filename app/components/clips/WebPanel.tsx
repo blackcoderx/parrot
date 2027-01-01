@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { getJson, sendJson } from "@/components/api";
 import { ChatComposer, ChatMessages } from "@/components/chat/ChatThread";
 import { textOf, useParrotChat } from "@/components/chat/useParrotChat";
-import { lastSubject, rememberSubject } from "@/components/library/upload";
+import { lastSubject, rememberSubject } from "@/components/files/upload";
 import Markdown from "@/components/reader/Markdown";
 import { ModeToggle } from "@/components/reader/ModeToggle";
 import type { Clip, Subject } from "@/types";

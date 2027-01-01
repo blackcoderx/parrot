@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertDialog } from "@base-ui-components/react/alert-dialog";
-import { Dialog } from "@base-ui-components/react/dialog";
 import { getJson, sendJson } from "@/components/api";
 import { TrashIcon } from "@/components/TrashIcon";
 import { BookmarkIcon, ChatComposer, ChatMessages } from "@/components/chat/ChatThread";
 import { textOf, useParrotChat, type SavedMessage } from "@/components/chat/useParrotChat";
-import { MoveMenu, PencilIcon } from "@/components/library/Subjects";
-import libraryStyles from "@/components/library/Library.module.css";
+import { MoveMenu } from "@/components/files/MoveMenu";
 import Markdown from "@/components/reader/Markdown";
 import { ModeToggle } from "@/components/reader/ModeToggle";
+import { Button } from "@/components/ui/Button";
+import { ConfirmDialog, Modal } from "@/components/ui/Modal";
+import { PencilIcon } from "@/components/ui/icons";
 import askStyles from "@/components/reader/AskParrot.module.css";
 import type { Clip, Subject } from "@/types";
 import { formatDay, hostOf, sourceLink } from "./links";
@@ -120,14 +120,16 @@ function ClipCard({
         </div>
 
         <div className={styles.actions}>
-          <button
-            className={`${libraryStyles.rowAction} ${libraryStyles.rowEdit}`}
+          <Button
+            variant="ghost"
+            size="sm"
+            icon
             onClick={() => setEditing(true)}
             aria-label={clip.note ? "Edit note" : "Add a note"}
             title={clip.note ? "Edit note" : "Add a note"}
           >
-            <PencilIcon />
-          </button>
+            <PencilIcon size={15} />
+          </Button>
           <MoveMenu
             title={clip.page_title}
             current={clip.subject_id}
@@ -195,44 +197,42 @@ function NoteEditor({
       <div className={styles.editorBar}>
         <ModeToggle preview={preview} onChange={setPreview} />
         <span className={styles.spacer} />
-        <button className={libraryStyles.dialogCancel} onClick={onCancel}>
+        <Button size="sm" onClick={onCancel}>
           Cancel
-        </button>
-        <button className={styles.primary} onClick={() => onSave(text)}>
+        </Button>
+        <Button size="sm" variant="accent" onClick={() => onSave(text)}>
           Save
-        </button>
+        </Button>
       </div>
     </div>
   );
 }
 
 function RemoveClip({ title, onRemove }: { title: string; onRemove: () => void }) {
+  const [open, setOpen] = useState(false);
   return (
-    <AlertDialog.Root>
-      <AlertDialog.Trigger
-        className={`${libraryStyles.rowAction} ${libraryStyles.rowDelete}`}
+    <>
+      <Button
+        variant="ghost"
+        size="sm"
+        icon
+        data-danger=""
+        onClick={() => setOpen(true)}
         aria-label={`Remove clip from ${title}`}
         title="Remove"
       >
         <TrashIcon />
-      </AlertDialog.Trigger>
-      <AlertDialog.Portal>
-        <AlertDialog.Backdrop className={libraryStyles.dialogBackdrop} />
-        <AlertDialog.Popup className={libraryStyles.dialogPopup}>
-          <AlertDialog.Title className={libraryStyles.dialogTitle}>Remove this clip?</AlertDialog.Title>
-          <AlertDialog.Description className={libraryStyles.dialogDesc}>
-            This permanently deletes the clip, its note and its Ask Parrot thread. The web page
-            itself isn&apos;t affected.
-          </AlertDialog.Description>
-          <div className={libraryStyles.dialogActions}>
-            <AlertDialog.Close className={libraryStyles.dialogCancel}>Cancel</AlertDialog.Close>
-            <AlertDialog.Close className={libraryStyles.dialogConfirm} onClick={onRemove}>
-              Remove
-            </AlertDialog.Close>
-          </div>
-        </AlertDialog.Popup>
-      </AlertDialog.Portal>
-    </AlertDialog.Root>
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Remove this clip?"
+        onConfirm={onRemove}
+      >
+        This permanently deletes the clip, its note and its Ask Parrot thread. The web page itself
+        isn&apos;t affected.
+      </ConfirmDialog>
+    </>
   );
 }
 
@@ -240,19 +240,25 @@ function RemoveClip({ title, onRemove }: { title: string; onRemove: () => void }
 function ClipThread({ clip, onSaved }: { clip: Clip; onSaved: (clip: Clip) => void }) {
   const [open, setOpen] = useState(false);
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger className={styles.threadChip} data-has={clip.message_count > 0 || undefined}>
+    <>
+      <button
+        className={styles.threadChip}
+        data-has={clip.message_count > 0 || undefined}
+        onClick={() => setOpen(true)}
+      >
         {clip.message_count > 0
           ? `Ask Parrot thread · ${clip.message_count} message${clip.message_count === 1 ? "" : "s"}`
           : "Ask Parrot"}
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Backdrop className={libraryStyles.allBackdrop} />
-        <Dialog.Popup className={`${libraryStyles.allPopup} ${styles.threadPopup}`}>
-          {open && <ThreadBody clip={clip} onSaved={onSaved} />}
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
+      </button>
+      <Modal
+        open={open}
+        onOpenChange={setOpen}
+        title={`Ask Parrot · ${clip.page_title}`}
+        className={styles.threadPopup}
+      >
+        <ThreadBody clip={clip} onSaved={onSaved} />
+      </Modal>
+    </>
   );
 }
 
@@ -286,11 +292,11 @@ function ThreadBody({ clip, onSaved }: { clip: Clip; onSaved: (clip: Clip) => vo
 
   const canSave = chat.messages.length > 0 && !chat.busy && !saved;
   return (
-    <>
-      <div className={libraryStyles.allHeader}>
-        <Dialog.Title className={`${libraryStyles.allTitle} ${styles.threadTitle}`}>
-          Ask Parrot · {clip.page_title}
-        </Dialog.Title>
+    <div className={styles.threadBody}>
+      <div className={styles.threadTop}>
+        {clip.quote && (
+          <blockquote className={`${styles.quote} ${styles.threadQuote}`}>{clip.quote}</blockquote>
+        )}
         <button
           className={`${askStyles.askIconBtn} ${askStyles.askSaveBtn}`}
           onClick={save}
@@ -301,17 +307,13 @@ function ThreadBody({ clip, onSaved }: { clip: Clip; onSaved: (clip: Clip) => vo
         >
           <BookmarkIcon filled={saved && chat.messages.length > 0} />
         </button>
-        <Dialog.Close className={libraryStyles.allClose} aria-label="Close">
-          ×
-        </Dialog.Close>
       </div>
-      {clip.quote && <blockquote className={`${styles.quote} ${styles.threadQuote}`}>{clip.quote}</blockquote>}
       <ChatMessages
         chat={chat}
         emptyText={clip.quote ? "Ask about this passage." : "Ask about this page."}
       />
-      {error && <p className={libraryStyles.error}>{error}</p>}
+      {error && <p className={styles.error}>{error}</p>}
       <ChatComposer chat={chat} onSent={() => setSaved(false)} />
-    </>
+    </div>
   );
 }

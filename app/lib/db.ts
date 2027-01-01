@@ -17,6 +17,7 @@ import type {
   Highlight,
   Message,
   NormRect,
+  SidebarData,
   StudyCard,
   StudyToday,
   Subject,
@@ -506,6 +507,21 @@ export function countDueFlashcards(now = Date.now()): number {
     n: number;
   };
   return row.n;
+}
+
+/** The sidebar's subjects, deadlines and counts. */
+export function sidebarData(): SidebarData {
+  const counts = db
+    .prepare(
+      `SELECT (SELECT COUNT(*) FROM documents) AS files, (SELECT COUNT(*) FROM clips) AS clips`,
+    )
+    .get() as { files: number; clips: number };
+  return {
+    subjects: listSubjects(),
+    deadlines: listDeadlines(),
+    due: countDueFlashcards(),
+    ...counts,
+  };
 }
 
 /** A card's memory state: null if never studied, undefined if there's no such card. */

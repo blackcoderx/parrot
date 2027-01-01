@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { TimerButton } from "@/components/timer/TimerButton";
+import { useCallback, useState } from "react";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { useShell } from "@/components/shell/ShellContext";
 import type { StudyCard, Subject } from "@/types";
 import { CardDeck } from "./CardDeck";
 import styles from "./Study.module.css";
@@ -15,27 +15,33 @@ export function FlashcardsLibrary({
   initialCards: StudyCard[];
   subjects: Subject[];
 }) {
+  const { reload } = useShell();
   const [studying, setStudying] = useState(false);
+  const onStudyingChange = useCallback(
+    (on: boolean) => {
+      setStudying(on);
+      if (!on) reload(); // fewer cards are due now
+    },
+    [reload],
+  );
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <Link href="/" className={styles.back}>
-          ← Library
-        </Link>
-        <h1 className={styles.title}>Flashcards</h1>
-        {!studying && (
-          <p className={styles.subtitle}>
-            Cards from every document. Each one comes back just as you&apos;re likely to forget it.
-          </p>
-        )}
-      </header>
-
-      <CardDeck initialCards={initialCards} subjects={subjects} onStudyingChange={setStudying} />
-
-      <div className={styles.corner}>
-        <TimerButton className={styles.timerBtn} clockClassName={styles.timerClock} />
+    <>
+      <PageHeader
+        title="Flashcards"
+        subtitle={
+          studying
+            ? undefined
+            : "Cards from every document. Each one comes back just as you're likely to forget it."
+        }
+      />
+      <div className={styles.page}>
+        <CardDeck
+          initialCards={initialCards}
+          subjects={subjects}
+          onStudyingChange={onStudyingChange}
+        />
       </div>
-    </div>
+    </>
   );
 }

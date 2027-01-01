@@ -1,0 +1,267 @@
+/* The card drawer. Every card is a tab on a taller body; each next card is pulled up over
+   the body before it, leaving `--step` of it showing. The opened-out front panel covers the
+   last card's body. */
+
+.drawer {
+  --tab: 34px;
+  --deep: 80px;
+  --step: 42px;
+  --line: color-mix(in srgb, var(--foreground) 20%, var(--background));
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 14px var(--gutter) 40px var(--page-pad);
+}
+
+.drawer[data-packed] {
+  --step: 28px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  --paper: color-mix(in srgb, var(--foreground) var(--shade), var(--background));
+  --ink: var(--foreground);
+  --edge: var(--line);
+}
+
+.card + .card {
+  margin-top: calc(var(--step) - var(--tab) - var(--deep) + 1px);
+}
+
+.card[data-front] {
+  --paper: var(--blue);
+  --ink: var(--porcelain);
+  --edge: var(--blue);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 34%;
+  height: var(--tab);
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  transition: color 0.12s ease;
+}
+
+.card[data-slot="1"] .tab {
+  margin-left: 33%;
+}
+
+.card[data-slot="2"] .tab {
+  margin-left: 66%;
+}
+
+.card:not([data-front]) .tab:hover {
+  color: var(--accent);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
+.card[data-front] .tab:focus-visible {
+  outline-color: var(--porcelain);
+}
+
+.tabName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tabCount {
+  flex: none;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.body {
+  height: var(--deep);
+  margin-top: -1px;
+  border: 1px solid var(--edge);
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background: var(--paper);
+  box-shadow: 0 -10px 24px -14px rgba(2, 1, 0, 0.28);
+}
+
+/* Square the body's corner under its own tab. */
+.card[data-slot="0"] .body {
+  border-top-left-radius: 0;
+}
+
+.card[data-slot="2"] .body {
+  border-top-right-radius: 0;
+}
+
+.front {
+  position: relative;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: calc(1px - var(--deep) + 14px);
+  padding: 6px clamp(16px, 2vw, 24px) 16px;
+  background: var(--blue);
+  color: var(--porcelain);
+  border-radius: 0 0 8px 8px;
+}
+
+.front > * {
+  animation: settle 0.22s ease-out;
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .front > * {
+    animation: none;
+  }
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.heading {
+  flex: 1 1 240px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.heading h2 {
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.heading p,
+.blank,
+.rowMeta {
+  color: #e3dcfb;
+}
+
+.heading p {
+  max-width: 56ch;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.actions .mainAction {
+  border-color: transparent;
+  background: var(--porcelain);
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.actions .quietAction {
+  border-color: #a591f5;
+  background: transparent;
+  color: var(--porcelain);
+}
+
+.actions .mainAction:hover {
+  opacity: 0.9;
+}
+
+.actions .quietAction:hover {
+  border-color: var(--porcelain);
+}
+
+.front :is(a, button):focus-visible {
+  outline: 2px solid var(--porcelain);
+  outline-offset: 2px;
+}
+
+.rows {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 4px 0;
+  border-top: 1px solid #7352ee;
+}
+
+.row svg {
+  transition: transform 0.2s ease;
+}
+
+.row:hover svg {
+  transform: translateX(3px);
+}
+
+.rowTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.rowMeta {
+  flex: none;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.blank {
+  padding-top: 12px;
+  border-top: 1px solid #7352ee;
+  font-size: 13px;
+}
+
+@media (max-width: 560px) {
+  .drawer[data-packed] {
+    --step: 36px;
+  }
+  .tab {
+    width: 62%;
+  }
+  .card[data-slot="1"] .tab {
+    margin-left: 19%;
+  }
+  .card[data-slot="2"] .tab {
+    margin-left: 38%;
+  }
+}

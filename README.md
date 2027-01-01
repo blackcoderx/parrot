@@ -9,20 +9,20 @@ and go.
 
 ## Features
 
-### Home screen
+### Today and the sidebar
 
-- **Study next**: the subject that needs you most, with one button to start.
-- **Subjects**: a tile for each school subject, the ones you haven't touched for longest first
-  (7+ days is flagged), with how many cards are due. Each subject has its own page with tabs for
-  its flashcards, its notes & highlights across every file, and its files.
-- **Continue reading**: the file you last had open. Every file is in **All files**, which you
-  can search, and where you can rename a file, move it to another subject, or remove it.
-- **New file**: pick a PDF and choose the subject it belongs to.
-- **Deadline calendar**: a tear-off wall calendar that counts the days to your nearest
-  deadline. It flips to a new page each day, and you click it to see, add, edit or remove your
-  deadlines.
-- **Light / dark theme** toggle, plus the **Settings** and **Focus timer** buttons in the
-  corner.
+- **Today**: a drawer of index cards, one for each school subject. The subject that needs you most
+  is at the front, with its files and one button to review what's due or keep reading. Click
+  another tab to pull that card forward.
+- **Sidebar**: search, flashcards, files, web clips and your subjects. Collapse it to an icon;
+  hover the icon to peek at it, click to keep it open.
+- **Subjects**: each has its own page with tabs for its flashcards, its notes & highlights across
+  every file, its web clips and its files.
+- **Files**: every PDF, with search. Rename a file, move it to another subject, or remove it.
+- **Add PDF**: pick a PDF and choose the subject it belongs to.
+- **Deadlines**: the nearest one sits at the bottom of the sidebar. Click it for the **Deadlines**
+  window (a tear-off countdown, the month, and your list), the **Focus timer**, the light / dark
+  **Theme**, and **Settings**.
 
 ### Reader
 ![app.png](app/public/reader.png)
@@ -42,7 +42,7 @@ and go.
 
 ### Search
 
-- **Ctrl/⌘+K** anywhere (or **Search** on the home screen) searches every note, highlight and
+- **Ctrl/⌘+K** anywhere (or **Search** in the sidebar) searches every note, highlight and
   web clip across all your files as you type. Partial words match ("vect" finds "vector"), and
   accents don't matter.
 - Narrow to notes, highlights or web clips, or to one subject. Each result shows the matching
@@ -69,7 +69,7 @@ and go.
 - Cards move from *new* through *learning*, *familiar* and *confident* to *mastered* as you
   learn them.
 - Study one document's deck in the reader, one subject from its page, or everything from
-  **Flashcards** on the home screen.
+  **Flashcards** in the sidebar.
 
 ### Web clips (browser extension)
 
@@ -77,7 +77,7 @@ and go.
   subject or leave it Unsorted.
 - Right-click **Ask Parrot** to chat about the passage in a side panel, and save the thread with
   the clip.
-- Clips show under **Web clips** on the home screen (filter by subject or Unsorted) and in each
+- Clips show under **Web clips** in the sidebar (filter by subject or Unsorted) and in each
   subject's **Web clips** tab. Edit the note, move the clip, or continue its thread there, and
   click its title to jump back to the exact passage on the page.
 
@@ -154,7 +154,7 @@ cp .env.example .env.local
 }
 ```
 
-Then open **Settings** (gear, bottom-left of the home screen) to pick the active provider and
+Then open **Settings** (in the menu at the bottom of the sidebar) to pick the active provider and
 model. Local runtimes (Ollama, LM Studio) need no key — just their base URL. Supported keys:
 
 | Provider | Env var | `config.json` id | Notes |

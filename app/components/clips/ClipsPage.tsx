@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { TimerButton } from "@/components/timer/TimerButton";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { useShell } from "@/components/shell/ShellContext";
 import studyStyles from "@/components/flashcards/Study.module.css";
 import type { Clip, Subject } from "@/types";
 import { ClipList } from "./ClipList";
@@ -35,6 +35,14 @@ export function ClipsPage({
     return () => clearTimeout(t);
   }, [focusClipId]);
 
+  // Keep the sidebar's count in step when one is removed.
+  const { clips: counted, reload } = useShell();
+  useEffect(() => {
+    if (clips.length !== counted) reload();
+    // Only when the list changes: `counted` catches up by itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clips.length]);
+
   const count = (id: string | null) => clips.filter((c) => c.subject_id === id).length;
   // Subjects that have clips, plus the one being viewed (so its chip stays after emptying it).
   const shownSubjects = subjects.filter((s) => count(s.id) > 0 || s.id === filter);
@@ -62,18 +70,12 @@ export function ClipsPage({
   );
 
   return (
-    <div className={studyStyles.page}>
-      <header className={studyStyles.header}>
-        <Link href="/" className={studyStyles.back}>
-          ← Library
-        </Link>
-        <h1 className={studyStyles.title}>Web clips</h1>
-        <p className={studyStyles.subtitle}>
-          Passages and notes saved from websites with the Parrot browser extension. Click a title
-          to go back to the passage.
-        </p>
-      </header>
-
+    <>
+      <PageHeader
+        title="Web clips"
+        subtitle="Passages and notes saved from websites with the Parrot browser extension. Click a title to go back to the passage."
+      />
+      <div className={studyStyles.page}>
       {clips.length > 0 && (
         <div className={styles.filters}>
           {chip("all", "All", clips.length)}
@@ -98,9 +100,7 @@ export function ClipsPage({
         }
       />
 
-      <div className={studyStyles.corner}>
-        <TimerButton className={studyStyles.timerBtn} clockClassName={studyStyles.timerClock} />
       </div>
-    </div>
+    </>
   );
 }

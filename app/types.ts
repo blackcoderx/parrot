@@ -28,7 +28,7 @@ export interface Subject {
   created_at: number;
 }
 
-/** A subject on the home screen, with how much is waiting and when it was last studied. */
+/** A subject with how much is waiting in it and when it was last studied. */
 export interface SubjectSummary extends Subject {
   doc_count: number;
   card_count: number;
@@ -40,6 +40,16 @@ export interface SubjectSummary extends Subject {
   last_doc_id: string | null;
   /** Last card reviewed or file read in this subject (epoch ms), or null if never. */
   last_studied: number | null;
+}
+
+/** What the sidebar shows, and every screen around it shares (GET /api/sidebar). */
+export interface SidebarData {
+  subjects: SubjectSummary[];
+  deadlines: Deadline[];
+  /** Flashcards due for review now. */
+  due: number;
+  files: number;
+  clips: number;
 }
 
 export interface Highlight {
@@ -143,7 +153,7 @@ export interface FocusStats {
   today: number;
 }
 
-/** A date the reader is counting down to, shown on the home screen's wall calendar. */
+/** A date the reader is counting down to, shown at the foot of the sidebar. */
 export interface Deadline {
   id: string;
   title: string;

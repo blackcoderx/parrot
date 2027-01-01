@@ -1,4 +1,5 @@
-/* Global search (Ctrl/⌘+K): a command-palette style box near the top of the screen. */
+/* Global search (Ctrl/⌘+K): a command-palette style box near the top of the screen. It has no
+   lines inside: spacing separates its parts, and a tint marks what's selected. */
 .backdrop {
   position: fixed;
   inset: 0;
@@ -26,14 +27,20 @@
   overflow: hidden;
   background: var(--background);
   color: var(--foreground);
-  border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 12px;
   box-shadow: 0 24px 64px rgba(2, 1, 0, 0.26);
   outline: none;
   transform: translateX(-50%);
   transition:
     opacity 0.18s ease-out,
     transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* On a dark page the shadow can't show the edge, so a faint one is drawn. */
+:global(:root[data-theme="dark"]) .popup {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--foreground) 12%, transparent),
+    0 24px 64px rgba(2, 1, 0, 0.5);
 }
 
 .popup[data-starting-style],
@@ -60,8 +67,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--border);
+  padding: 14px 10px 10px 16px;
   color: var(--muted);
 }
 
@@ -81,15 +87,16 @@
 }
 
 .close {
-  padding: 2px 7px;
-  border: 1px solid var(--border);
+  padding: 4px 8px;
+  border: none;
   border-radius: 6px;
   background: transparent;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .close:hover {
+  background: var(--surface);
   color: var(--foreground);
 }
 
@@ -97,45 +104,58 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  padding: 10px 14px;
+  gap: 2px;
+  padding: 0 10px 10px;
 }
 
-.chip {
-  padding: 4px 11px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
+.chip,
+.subject {
+  padding: 5px 9px;
+  border: none;
+  border-radius: 6px;
   background: transparent;
-  color: var(--foreground);
-  font-size: 12px;
-  transition: border-color 0.12s ease, color 0.12s ease;
+  color: var(--muted);
+  font-size: 13px;
+  transition: background 0.12s ease, color 0.12s ease;
 }
 
-.chip:hover {
-  border-color: var(--accent);
+.chip:hover,
+.subject:hover,
+.subject[data-popup-open] {
+  background: var(--surface);
+  color: var(--foreground);
 }
 
 .chip[aria-pressed="true"] {
-  border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   color: var(--accent);
+  font-weight: 500;
 }
 
+.close:focus-visible,
+.chip:focus-visible,
+.subject:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+/* "Every subject ⌄" */
 .subject {
-  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
   max-width: 200px;
-  padding: 4px 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--background);
-  color: var(--foreground);
-  font: inherit;
-  font-size: 12px;
-  outline: none;
+  margin-left: auto;
 }
 
-.subject:focus {
-  border-color: var(--accent);
+.subject span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subject svg {
+  flex-shrink: 0;
 }
 
 .results {
@@ -221,7 +241,7 @@
 }
 
 .hint {
-  padding: 4px 20px 14px;
+  padding: 2px 16px 16px;
   font-size: 13px;
   line-height: 1.45;
   color: var(--muted);
@@ -229,29 +249,15 @@
 
 .footer {
   display: flex;
-  gap: 16px;
-  padding: 8px 14px;
-  border-top: 1px solid var(--border);
-  font-size: 11px;
+  gap: 14px;
+  padding: 8px 16px 12px;
+  font-size: 12px;
   color: var(--muted);
 }
 
 .footer kbd {
-  padding: 0 5px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
   font: inherit;
-  font-size: 10px;
-}
-
-/* "Search  Ctrl K" button in the home top bar. */
-.trigger kbd {
-  padding: 0 5px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  font: inherit;
-  font-size: 11px;
-  color: var(--muted);
+  font-weight: 600;
 }
 
 .results::-webkit-scrollbar {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Popover } from "@base-ui-components/react/popover";
+import { Popover } from "@base-ui/react/popover";
 import { HIGHLIGHT_COLORS } from "./types";
 import { READING_MODES, type ReadingMode } from "./readingMode";
 import { TimerButton } from "@/components/timer/TimerButton";
