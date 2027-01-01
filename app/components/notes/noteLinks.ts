@@ -22,7 +22,7 @@ export function linkedIds(text: string): string[] {
 }
 
 /** A title as link text: brackets outside maths and code would end the link early. */
-function label(title: string): string {
+export function linkLabel(title: string): string {
   let out = "";
   let at = 0;
   const safe = (s: string) => s.replace(/\[/g, "(").replace(/\]/g, ")");
@@ -33,22 +33,25 @@ function label(title: string): string {
   return (out + safe(title.slice(at))).replace(/\\+$/, "");
 }
 
-export const noteLink = (id: string, title: string) => `[${label(title)}${linkTarget(id)}`;
+export const noteLink = (id: string, title: string) => `[${linkLabel(title)}${linkTarget(id)}`;
 
 /** Follow a renamed note: links that say its old title say the new one. Reworded ones stay. */
 export function relabel(text: string, id: string, from: string, to: string): string {
   return text.replaceAll(noteLink(id, from), () => noteLink(id, to));
 }
 
-/** The text with links to notes as just their words. */
-export function plainLinks(text: string): string {
+/** The text with each link to a note replaced, given the note and the link's words. */
+export function replaceLinks(text: string, by: (id: string, words: string) => string): string {
   let out = "";
   let at = 0;
   for (const m of text.matchAll(TARGET)) {
     const before = text.slice(at, m.index);
     const start = before.replace(OPAQUE, (s) => " ".repeat(s.length)).lastIndexOf("[");
-    out += start < 0 ? before : before.slice(0, start) + before.slice(start + 1);
+    out += start < 0 ? before : before.slice(0, start) + by(m[1], before.slice(start + 1));
     at = m.index + m[0].length;
   }
   return out + text.slice(at);
 }
+
+/** The text with links to notes as just their words. */
+export const plainLinks = (text: string) => replaceLinks(text, (_id, words) => words);

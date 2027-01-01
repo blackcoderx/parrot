@@ -5,8 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { getJson } from "@/components/api";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { useShell } from "@/components/shell/ShellContext";
-import { Button } from "@/components/ui/Button";
-import { ArrowIcon, LinkIcon, PlusIcon } from "@/components/ui/icons";
+import { Button, buttonClass } from "@/components/ui/Button";
+import { Menu } from "@/components/ui/Menu";
+import { ArrowIcon, DotsIcon, LinkIcon, PlusIcon } from "@/components/ui/icons";
 import type { Note, NoteSummary } from "@/types";
 import { flushAll, forget } from "./autosave";
 import { FullNote } from "./FullNote";
@@ -229,6 +230,20 @@ export function NotesPage({
         title="Notes"
         subtitle="One idea each, in your own words, linked to the ideas around it."
       >
+        {notes.length > 0 && (
+          <Menu.Root>
+            <Menu.Trigger
+              className={buttonClass({ variant: "ghost", icon: true })}
+              aria-label="More for your notes"
+              title="More"
+            >
+              <DotsIcon />
+            </Menu.Trigger>
+            <Menu.Popup>
+              <Menu.Item onClick={download}>Export as Markdown</Menu.Item>
+            </Menu.Popup>
+          </Menu.Root>
+        )}
         {newNote}
       </PageHeader>
       <div className={styles.page}>
@@ -242,6 +257,15 @@ export function NotesPage({
       </div>
     </>
   );
+}
+
+/** Every note as Markdown files, in a zip. */
+async function download() {
+  await flushAll();
+  const a = document.createElement("a");
+  a.href = "/api/notes/export";
+  a.download = "";
+  a.click();
 }
 
 /** What joins two cards: an arrow along the trail, or a link. */

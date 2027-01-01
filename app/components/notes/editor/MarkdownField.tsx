@@ -5,6 +5,7 @@ import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { EditorState } from "@codemirror/state";
 import { EditorView, drawSelection, keymap, placeholder as placeholderText } from "@codemirror/view";
+import { formatting } from "./formatting";
 import { livePreview } from "./livePreview";
 import { mathSyntax } from "./math";
 import { type NoteLinking, wikiLinks } from "./wikiLinks";
@@ -60,10 +61,16 @@ export default function MarkdownField({
           drawSelection(),
           EditorState.allowMultipleSelections.of(false),
           EditorView.lineWrapping,
-          markdown({ base: markdownLanguage, extensions: [mathSyntax], completeHTMLTags: false }),
+          markdown({
+            base: markdownLanguage,
+            extensions: [mathSyntax],
+            completeHTMLTags: false,
+            pasteURLAsLink: false, // formatting.ts does, and moves the cursor past the link
+          }),
           // Ctrl/⌘+Enter belongs to the window around it (Save).
           keymap.of([...defaultKeymap.filter((k) => k.key !== "Mod-Enter"), ...historyKeymap]),
           livePreview,
+          formatting,
           wikiLinks(() => linking(), around),
           placeholderText(initial.placeholder),
           EditorView.contentAttributes.of({

@@ -163,6 +163,7 @@ editor. `MarkdownField` owns its text after `defaultValue`; load other text with
 time, retries, and flushes when the note or page closes. It always opens the server's latest copy
 (`latestNote`) and checks again when the window regains focus, so it can't save over newer text.
 `katex` is pinned to one version by `overrides`: its CSS only fits the HTML of the same version.
+`formatting.ts` is Ctrl/⌘+B / I and pasting an address onto selected words.
 
 **Links in a note's text.** Typing `[[` (`editor/wikiLinks.ts`, CodeMirror autocomplete) offers notes,
 or makes one, and writes a plain Markdown link, `[title](/notes?open=<id>)`; `noteLinks.ts` is the one
@@ -173,6 +174,11 @@ a new title into links that still said the old one. `NotePeek`, in the shell, ha
 `[data-note-link]` on the page, editor included: hovering shows the note, and clicking an `<a>` opens
 it. The FTS index holds the raw text, addresses too, so `searchIdeas` checks notes with links again
 without them.
+
+**Exporting notes.** `GET /api/notes/export` (`lib/exportNotes.ts`, zipped with `fflate`) writes each
+linked note and quick thought as a Markdown file for Obsidian: a folder per subject, file names unique
+across all of them (a `[[link]]` gives only the name), links to notes as `[[file|words]]`, `\(…\)` as
+`$…$`, and the trail, links and source as sections at the end. PDF notes and clips aren't included.
 
 **Deadlines.** `components/deadlines/DeadlinesDialog.tsx` shows a tear-off countdown (`TearOff`), a
 month and the list, and adds / edits / removes rows through `/api/deadlines`. `due` is the local day,

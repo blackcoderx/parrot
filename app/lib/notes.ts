@@ -73,17 +73,25 @@ const pdfLabel = (title: string, page: number) => `${title}, p. ${page}`;
 const readHref = (documentId: string, page: number, highlightId: string | null) =>
   `/read/${documentId}?page=${page}${highlightId ? `&note=${highlightId}` : ""}`;
 
+const ROWS = `SELECT n.*, d.title AS document_title, COALESCE(h.text, c.quote) AS quote, c.url,
+                     ${TITLE("n")} AS name
+                FROM notes n
+                LEFT JOIN documents d ON d.id = n.document_id
+                LEFT JOIN highlights h ON h.id = n.highlight_id
+                LEFT JOIN clips c ON c.id = n.clip_id`;
+
+/** Every note and quick thought with its text and source, oldest first, to export. */
+export function allNotes() {
+  const rows = db.prepare(`${ROWS} ORDER BY n.created_at ASC`).all() as (NoteDbRow & {
+    name: string;
+    /** The page a web clip came from. */
+    url: string | null;
+  })[];
+  return rows.map((n) => ({ ...n, name: plainLinks(n.name), source: sourceOf(n) }));
+}
+
 export function getNote(id: string): Note | undefined {
-  const row = db
-    .prepare(
-      `SELECT n.*, d.title AS document_title, COALESCE(h.text, c.quote) AS quote
-         FROM notes n
-         LEFT JOIN documents d ON d.id = n.document_id
-         LEFT JOIN highlights h ON h.id = n.highlight_id
-         LEFT JOIN clips c ON c.id = n.clip_id
-        WHERE n.id = ?`,
-    )
-    .get(id) as NoteDbRow | undefined;
+  const row = db.prepare(`${ROWS} WHERE n.id = ?`).get(id) as NoteDbRow | undefined;
   if (!row) return undefined;
 
   const ref = `SELECT n.id, ${TITLE("n")} AS title, n.subject_id`;

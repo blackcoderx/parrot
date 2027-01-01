@@ -6,15 +6,16 @@ import {
   autocompletion,
   completionStatus,
   pickedCompletion,
+  startCompletion,
 } from "@codemirror/autocomplete";
-import { syntaxTree } from "@codemirror/language";
 import { type EditorState, type Extension, Prec } from "@codemirror/state";
 import { EditorView, keymap, tooltips } from "@codemirror/view";
 import katex from "katex";
 import { getJson, sendJson } from "@/components/api";
 import { matchesFilter } from "@/components/search/filter";
 import type { Note, NoteSummary } from "@/types";
-import { linkedNote, noteLink } from "../noteLinks";
+import { linkLabel, linkedNote, noteLink } from "../noteLinks";
+import { isLiteral, nodeAt } from "./syntax";
 import styles from "./Editor.module.css";
 
 // Typing `[[` offers notes to link, or to make a new one. What's put in the text is a Markdown
@@ -55,19 +56,10 @@ function linkAt(state: EditorState, pos: number) {
   }
   return null;
 }
-const nodeAt = (state: EditorState, pos: number, side: -1 | 1) =>
-  syntaxTree(state).resolveInner(pos, side);
 
 /** The end of a link being typed: a "]]" that's already there is part of it. */
 const pastBrackets = (state: EditorState, pos: number) =>
   state.sliceDoc(pos, pos + 2) === "]]" ? pos + 2 : pos;
-
-/** In code or maths, where `[[` is only brackets. */
-function isLiteral(state: EditorState, pos: number): boolean {
-  let node: ReturnType<typeof nodeAt> | null = nodeAt(state, pos, -1);
-  while (node && !/Code|Math/.test(node.name)) node = node.parent;
-  return node !== null;
-}
 
 /** Delete a link whole from its outer edge; from just inside it, keep its words. */
 function deleteLink(forward: boolean) {
@@ -191,6 +183,23 @@ export function wikiLinks(linking: () => NoteLinking | undefined, parent: HTMLEl
     return options.length ? { from: typed.from, options, filter: false } : null;
   }
 
+  /** The shortcut for `[[`; with words selected, it looks for those. */
+  function start(view: EditorView) {
+    const { state } = view;
+    const { main } = state.selection;
+    const words = state.sliceDoc(main.from, main.to);
+    const skip = words.includes("\n") || isLiteral(state, main.head) || linkAt(state, main.head);
+    if (!linking() || skip) return true;
+    const insert = `[[${linkLabel(words)}`;
+    view.dispatch({
+      changes: { from: main.from, to: main.to, insert },
+      selection: { anchor: main.from + insert.length },
+      userEvent: "input",
+      scrollIntoView: true,
+    });
+    return startCompletion(view);
+  }
+
   /** Typing the closing `]]` links the note with exactly that title. */
   const closing = EditorView.updateListener.of((update) => {
     if (!linking() || !update.transactions.some((tr) => tr.isUserEvent("input.type"))) return;
@@ -245,6 +254,7 @@ export function wikiLinks(linking: () => NoteLinking | undefined, parent: HTMLEl
         })),
         ...["Delete", "Mod-Delete", "Alt-Delete"].map((key) => ({ key, run: deleteLink(true) })),
         { key: "Tab", run: acceptCompletion },
+        { key: "Mod-Shift-k", run: start, preventDefault: true },
       ]),
     ),
     closing,

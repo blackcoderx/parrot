@@ -56,6 +56,10 @@ your own machine; fork it and go.
   branch off from an earlier note, use its **…** menu.
 - Click a card to read or edit it as a **full page**, with the passage it came from, its trail and
   its linked notes beside it. It saves by itself.
+- Select some words and paste a web address to make them a link.
+- **Export as Markdown** (the **…** menu on the Notes page) downloads every linked note and quick
+  thought as plain files, in a folder per subject. They open in Obsidian with the links between notes
+  working, or in any text editor.
 - On the **Notes** page, fold a trail with the arrow next to it, or all of them with **Fold all**.
 - **Link as you write**: type `[[` and pick a note, or create a new one with what you typed. The link
   shows on both notes. Point at a link to peek at the note; click it to open it. Renaming a note
@@ -125,6 +129,8 @@ your own machine; fork it and go.
 | --- | --- |
 | Ctrl/⌘+K | Search notes, highlights and web clips (anywhere) |
 | Ctrl/⌘+Enter | Save the note in the New note window |
+| Ctrl/⌘+B, Ctrl/⌘+I | Bold, italic (writing a linked note) |
+| Ctrl/⌘+Shift+K | Link to another note, like typing `[[` (writing a linked note) |
 | Ctrl/⌘+F | Find in the document (reader) |
 | Ctrl/⌘+B | Contents sidebar (reader) |
 | N | New note on this page (reader) |
